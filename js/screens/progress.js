@@ -63,7 +63,7 @@
   function iq() {
     var out = [], A = S.data.iq, tiles = [];
     [['mcq', 'Course management'], ['rules', 'Rules of golf']].forEach(function (q) { var b = IMG.iq.best(q[0]), n = IMG.iq.attempts(q[0]).length; if (b) tiles.push(tile(q[1], IMG.iq.grade(b.score, b.n), 'best \u00b7 ' + n + (n === 1 ? ' try' : ' tries'))); });
-    var game = S.data.game; if (game.length) { var bestG = Math.min.apply(null, game.map(function (r) { return r.strokes; })); tiles.push(tile('Hole 10', IMG.game.label(bestG), 'best of ' + game.length + (game.length === 1 ? ' round' : ' rounds'))); }
+    var game = S.data.game; if (game.length) { var bestG = Math.min.apply(null, game.map(function (r) { return r.strokes - (r.par || 4); })); tiles.push(tile('Game', IMG.game.label(bestG + 4, 4) + ' best', 'best of ' + game.length + (game.length === 1 ? ' round' : ' rounds'))); }
     if (tiles.length) out.push(sec('Best results', { tiles: tiles }));
     if (A.length) {
       var by = {}; A.forEach(function (a) { a.answers.forEach(function (x) { var q = (a.qs || IMG.quizdata[a.quiz])[x.i], b = by[q.topic] || (by[q.topic] = { n: 0, of: 0 }); b.of++; if (x.right) b.n++; }); });

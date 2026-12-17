@@ -8,11 +8,12 @@
 (function (g) {
   'use strict';
   var IMG = g.IMG, S = IMG.store;
-  function label(strokes) { var d = strokes - 4; return d <= -2 ? 'Eagle' : d === -1 ? 'Birdie' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : '+' + d; }
+  function label(strokes, par) { var d = strokes - (par || 4); return d <= -2 ? 'Eagle' : d === -1 ? 'Birdie' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : '+' + d; }
   IMG.game = {
     record: function (strokes, extra) { S.push('game', Object.assign({ hole: 10, strokes: strokes }, extra || {})); },
-    lastText: function () { var r = S.last('game'); return r ? label(r.strokes) + ' \u00b7 ' + r.strokes : 'No score yet'; },
-    chip: function () { var r = S.last('game'); return r ? label(r.strokes) : 'New'; },
+    lastText: function () { var r = S.last('game'); return r ? label(r.strokes, r.par) + ' \u00b7 ' + r.strokes : 'No score yet'; },
+    chip: function () { var r = S.last('game'); return r ? label(r.strokes, r.par) : 'New'; },
+    lastHole: function () { var r = S.last('game'); return r ? r.hole || 10 : 10; },
     last: function () { var r = S.last('game'); return r ? r.strokes : null; },
     label: label
   };
@@ -20,6 +21,7 @@
   /* ---------- hole 10 ---------- */
   var HOLE = {"fairway": [[-7, 12], [-9, 60], [-12, 120], [-14, 180], [-14, 240], [-16, 300], [-20, 340], [-27, 372], [-28, 386], [-10, 392], [-8, 372], [2, 334], [14, 292], [20, 242], [24, 192], [22, 142], [14, 92], [8, 52], [6, 12]], "green": {"x": -22, "y": 394, "rx": 13, "ry": 17}, "fringe": {"x": -22, "y": 394, "rx": 16.5, "ry": 20.5}, "pond": {"x": -50, "y": 420, "rx": 18, "ry": 22}, "bunkers": [{"x": -10, "y": 153, "rx": 6, "ry": 8}, {"x": 19, "y": 200, "rx": 4.5, "ry": 5.5}, {"x": 21, "y": 186, "rx": 4, "ry": 5}, {"x": -18, "y": 305, "rx": 5, "ry": 7}, {"x": -31, "y": 380, "rx": 6.5, "ry": 5}], "trees": [[34, 130], [40, 172], [47, 216], [43, 262], [38, 302], [33, 340], [26, 374], [-8, 410], [6, 404], [-4, 424], [40, 100], [52, 180], [55, 240], [50, 300]], "pin": [-27, 401], "oob_x": -28, "oob_to": 365};
   var PIN = { x: HOLE.pin[0], y: HOLE.pin[1] }, GREEN = HOLE.green, TEE = { x: 0, y: 0 };
+  var FLIP = 420, PAR = 4, HNUM = 10, TEECOL = '', TURN = { x: 0, y: 250 }, BOUNDS = { x0: -95, x1: 95, y0: -10, y1: 445 };
   var ART = '<rect x="-700" y="-600" width="1400" height="1700" fill="#8fbf7f"></rect>' + '<rect x="-64" y="367" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="367" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-64" y="340" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="340" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-64" y="313" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="313" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-64" y="286" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="286" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-64" y="259" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="259" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-64" y="232" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="232" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-64" y="205" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="205" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-64" y="178" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="178" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-64" y="151" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="151" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-64" y="124" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="124" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-64" y="97" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="97" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-64" y="70" width="20" height="17" rx="2" fill="#d9dfe5"></rect><rect x="-64" y="70" width="20" height="6" rx="2" fill="#e49a78"></rect><rect x="-72" y="70" width="4" height="320" fill="#c9cdd2"></rect><circle cx="34" cy="290" r="5.4" fill="#4f7f44"></circle><circle cx="33.2" cy="289.2" r="3.2" fill="#5f9250"></circle><circle cx="40" cy="248" r="5.4" fill="#4f7f44"></circle><circle cx="39.2" cy="247.2" r="3.2" fill="#5f9250"></circle><circle cx="47" cy="204" r="5.4" fill="#4f7f44"></circle><circle cx="46.2" cy="203.2" r="3.2" fill="#5f9250"></circle><circle cx="43" cy="158" r="5.4" fill="#4f7f44"></circle><circle cx="42.2" cy="157.2" r="3.2" fill="#5f9250"></circle><circle cx="38" cy="118" r="5.4" fill="#4f7f44"></circle><circle cx="37.2" cy="117.2" r="3.2" fill="#5f9250"></circle><circle cx="33" cy="80" r="5.4" fill="#4f7f44"></circle><circle cx="32.2" cy="79.2" r="3.2" fill="#5f9250"></circle><circle cx="26" cy="46" r="5.4" fill="#4f7f44"></circle><circle cx="25.2" cy="45.2" r="3.2" fill="#5f9250"></circle><circle cx="-8" cy="10" r="5.4" fill="#4f7f44"></circle><circle cx="-8.8" cy="9.2" r="3.2" fill="#5f9250"></circle><circle cx="6" cy="16" r="5.4" fill="#4f7f44"></circle><circle cx="5.2" cy="15.2" r="3.2" fill="#5f9250"></circle><circle cx="-4" cy="-4" r="5.4" fill="#4f7f44"></circle><circle cx="-4.8" cy="-4.8" r="3.2" fill="#5f9250"></circle><circle cx="40" cy="320" r="5.4" fill="#4f7f44"></circle><circle cx="39.2" cy="319.2" r="3.2" fill="#5f9250"></circle><circle cx="52" cy="240" r="5.4" fill="#4f7f44"></circle><circle cx="51.2" cy="239.2" r="3.2" fill="#5f9250"></circle><circle cx="55" cy="180" r="5.4" fill="#4f7f44"></circle><circle cx="54.2" cy="179.2" r="3.2" fill="#5f9250"></circle><circle cx="50" cy="120" r="5.4" fill="#4f7f44"></circle><circle cx="49.2" cy="119.2" r="3.2" fill="#5f9250"></circle><polygon points="-7,408 -9,360 -12,300 -14,240 -14,180 -16,120 -20,80 -27,48 -28,34 -10,28 -8,48 2,86 14,128 20,178 24,228 22,278 14,328 8,368 6,408" fill="#b8df9b"></polygon><ellipse cx="-22" cy="26" rx="16.5" ry="20.5" fill="#a5d48c" stroke="#a5d48c" stroke-width="0.6"></ellipse><ellipse cx="-22" cy="26" rx="13" ry="17" fill="#cdeeb4" stroke="#8fc474" stroke-width="0.6"></ellipse><ellipse cx="-10" cy="267" rx="6" ry="8" fill="#f1e3b5" stroke="#d4be86" stroke-width="0.6"></ellipse><ellipse cx="19" cy="220" rx="4.5" ry="5.5" fill="#f1e3b5" stroke="#d4be86" stroke-width="0.6"></ellipse><ellipse cx="21" cy="234" rx="4" ry="5" fill="#f1e3b5" stroke="#d4be86" stroke-width="0.6"></ellipse><ellipse cx="-18" cy="115" rx="5" ry="7" fill="#f1e3b5" stroke="#d4be86" stroke-width="0.6"></ellipse><ellipse cx="-31" cy="40" rx="6.5" ry="5" fill="#f1e3b5" stroke="#d4be86" stroke-width="0.6"></ellipse><ellipse cx="-50" cy="0" rx="18" ry="22" fill="#7fbde6" stroke="#5aa0cf" stroke-width="0.8"></ellipse><rect x="-7" y="415" width="14" height="10" rx="2" fill="#a5d48c" stroke="#8fc474" stroke-width="0.6"></rect><polyline points="-28,400 -28,68 -36,52" fill="none" stroke="#ffffff" stroke-width="0.9" stroke-dasharray="3 2.4"></polyline><path d="M-27 19v-11" stroke="#10212f" stroke-width="0.9"></path><path d="M-27 8l6 2.4-6 2.4z" fill="#c83a3a"></path><circle cx="-27" cy="19" r="1.3" fill="#10212f"></circle><text transform="translate(-30.5,250) rotate(-90)" font-family="Archivo, sans-serif" font-size="4" font-weight="800" fill="#ffffff" letter-spacing="0.5" opacity="0.9">OUT OF BOUNDS</text>' +
     '<text x="14" y="424" font-family="Archivo, sans-serif" font-size="7" font-weight="800" fill="#ffffff" letter-spacing="0.6">TEE</text>';
   var WIND = [['Light', 5], ['Medium', 12], ['Strong', 20]];
@@ -32,18 +34,80 @@
   /* the ball spreads more from a worse lie */
   var LIE = { fairway: ['Fairway', 1], fringe: ['Fringe', 1], rough: ['Rough', 1.25], bunker: ['Fairway bunker', 1.5], trees: ['In the trees', 2] };
 
-  function sv(p) { return { x: p.x, y: 420 - p.y }; }
+  function sv(p) { return { x: p.x, y: FLIP - p.y }; }
   function rotPt(p, deg) { var a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return { x: p.x * c - p.y * s, y: p.x * s + p.y * c }; }
   function norm(d) { d = d % 360; if (d > 180) d -= 360; if (d <= -180) d += 360; return d; }
   function f2(n) { return Math.round(n * 100) / 100; }
   /* the map turn (degrees, clockwise) that puts the line from the ball to the flag straight up the screen */
   function viewRot(ball) { return -Math.atan2(PIN.x - ball.x, PIN.y - ball.y) * 180 / Math.PI; }
 
+  /* ---------- which hole: the made-up hole 10 (the example) or a traced hole of the course ---------- */
+  var HOLE10 = { hole: HOLE, art: ART, pin: PIN, green: GREEN, tee: TEE };
+  var BUILT = {};
+  function courseHole(n) { var C = IMG.course; if (!C) return null; for (var i = 0; i < C.holes.length; i++) if (C.holes[i].n === n) return C.holes[i]; return null; }
+  /* a traced hole in yards: x right, y up the picture from its bottom edge */
+  function buildHole(c) {
+    var px = 0; for (var i = 1; i < c.line.length; i++) px += Math.hypot(c.line[i][0] - c.line[i - 1][0], c.line[i][1] - c.line[i - 1][1]);
+    var yds = c.lineYds.reduce(function (a, b) { return a + b; }, 0), k = yds / px, Hy = c.h * k;
+    var pt = function (p) { return [f2(p[0] * k), f2(Hy - p[1] * k)]; }, poly = function (P) { return P.map(pt); };
+    var ell = function (e, pad) { return { x: f2(e[0] * k), y: f2(Hy - e[1] * k), rx: f2(e[2] * k + (pad || 0)), ry: f2(e[3] * k + (pad || 0)) }; };
+    var L = c.line.map(function (p) { var q = pt(p); return { x: q[0], y: q[1] }; });
+    var pin = L[L.length - 1];
+    /* each tee sits on the measured line, its card yardage from the flag (past the drawn tee if longer) */
+    var tees = {};
+    Object.keys(c.tees).forEach(function (col) {
+      var left = c.tees[col], j = L.length - 1, at = null;
+      while (j > 0) { var a = L[j], b = L[j - 1], d = Math.hypot(b.x - a.x, b.y - a.y); if (left <= d || j === 1) { var t = left / d; at = { x: f2(a.x + (b.x - a.x) * t), y: f2(a.y + (b.y - a.y) * t) }; break; } left -= d; j--; }
+      tees[col] = at;
+    });
+    var bunk = c.bunkers.map(function (b) { return typeof b[0] === 'number' ? { e: ell(b) } : { p: poly(b) }; });
+    var W2 = f2(c.w * k), H2 = f2(Hy);
+    var art = '<rect x="-2000" y="-2000" width="' + (W2 + 4000) + '" height="' + (H2 + 4000) + '" fill="#f4f6f1"></rect>' +
+      '<image href="' + c.img + '" x="0" y="0" width="' + W2 + '" height="' + H2 + '" preserveAspectRatio="none"></image>';
+    return { real: true, n: c.n, par: c.par, k: k, w: W2, h: H2, art: art, pin: pin, turn: L.length > 2 ? L[1] : pin, tees: tees, cardYds: c.tees,
+      hole: { real: true, fairway: c.fairway.length ? poly(c.fairway[0]) : [], fairways: c.fairway.map(poly), green: ell(c.green), fringe: ell(c.green, 2.5),
+        bunkers: bunk, water: c.water.map(poly), trees: c.trees.map(poly), oob: c.oob.map(poly), bx1: W2, by1: H2 } };
+  }
+  function realCls(x, y) {
+    var H = HOLE, i;
+    if (x < 0 || y < 0 || x > H.bx1 || y > H.by1) return 'trees';
+    for (i = 0; i < H.oob.length; i++) if (inP(x, y, H.oob[i])) return 'oob';
+    for (i = 0; i < H.water.length; i++) if (inP(x, y, H.water[i])) return 'water';
+    for (i = 0; i < H.bunkers.length; i++) { var b = H.bunkers[i]; if (b.e ? inE(x, y, b.e) : inP(x, y, b.p)) return 'bunker'; }
+    if (inE(x, y, H.green)) return 'green';
+    for (i = 0; i < H.trees.length; i++) if (inP(x, y, H.trees[i])) return 'trees';
+    if (inE(x, y, H.fringe)) return 'fringe';
+    for (i = 0; i < H.fairways.length; i++) if (inP(x, y, H.fairways[i])) return 'fairway';
+    return 'rough';
+  }
+  /* the flag on the green and the tee you play from, drawn over the picture */
+  function marks(pin, tee, col) {
+    var c = (IMG.course && IMG.course.teeColors[col]) || '#ffffff', y = FLIP - pin.y, ty = FLIP - tee.y;
+    return '<path d="M' + pin.x + ' ' + y + 'v-9" stroke="#10212f" stroke-width="0.8"></path><path d="M' + pin.x + ' ' + (y - 9) + 'l5 2-5 2z" fill="#c83a3a"></path><circle cx="' + pin.x + '" cy="' + y + '" r="1.1" fill="#10212f"></circle>' +
+      '<circle cx="' + tee.x + '" cy="' + ty + '" r="2.6" fill="' + c + '" stroke="#002d5b" stroke-width="0.9"></circle>';
+  }
+  /* switch the whole game to a hole (and, for a course hole, the tee you play from) */
+  function useHole(n, col) {
+    if (n === 10 || !courseHole(n)) {
+      HOLE = HOLE10.hole; ART = HOLE10.art; PIN = HOLE10.pin; GREEN = HOLE10.green; TEE = HOLE10.tee;
+      FLIP = 420; PAR = 4; HNUM = 10; TEECOL = ''; TURN = { x: 0, y: 250 }; BOUNDS = { x0: -95, x1: 95, y0: -10, y1: 445 };
+      return;
+    }
+    var b = BUILT[n] || (BUILT[n] = buildHole(courseHole(n)));
+    col = b.tees[col] ? col : 'white';
+    HOLE = b.hole; PIN = b.pin; GREEN = b.hole.green; TEE = b.tees[col]; FLIP = b.h; PAR = b.par; HNUM = n; TEECOL = col; TURN = b.turn;
+    BOUNDS = { x0: -5, x1: b.w + 5, y0: -5, y1: b.h + 5 };
+    ART = b.art + marks(PIN, TEE, col);
+  }
+  IMG.game.useHole = useHole;
+  IMG.game.holeInfo = function (n, col) { var c = courseHole(n); if (!c) return null; var b = BUILT[n] || (BUILT[n] = buildHole(c)); return { n: n, par: c.par, yds: c.tees[col] || c.tees.white }; };
+
   /* ---------- the ball flight and the lie ---------- */
   function gauss() { var u = 0, v = 0; while (u === 0) u = Math.random(); while (v === 0) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
   function inE(x, y, e) { var a = (x - e.x) / e.rx, b = (y - e.y) / e.ry; return a * a + b * b <= 1; }
   function inP(x, y, P) { var c = false; for (var i = 0, j = P.length - 1; i < P.length; j = i++) { var xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c; } return c; }
-  function cls(x, y) {
+  function cls(x, y) { return HOLE.real ? realCls(x, y) : cls10(x, y); }
+  function cls10(x, y) {
     if (x < HOLE.oob_x && y < HOLE.oob_to) return 'oob';
     if (inE(x, y, HOLE.pond)) return 'water';
     for (var i = 0; i < HOLE.bunkers.length; i++) if (inE(x, y, HOLE.bunkers[i])) return 'bunker';
@@ -184,7 +248,7 @@
     if (this.pinch) { if (Object.keys(this.ptrs).length < 2) this.pinch = null; this.drag = null; return; }
     var d = this.drag; this.drag = null; if (!d) return;
     if (d.moved) { if (this.hidden) { this.hidden = false; this.redraw(); } return; }
-    if (d.X0) { var m = this.toMap(s); this.o.setX({ x: m.x, y: 420 - m.y }); }
+    if (d.X0) { var m = this.toMap(s); this.o.setX({ x: m.x, y: FLIP - m.y }); }
   };
   P.wheel = function (e) { e.preventDefault(); this.zoomAt(this.view.z * (e.deltaY < 0 ? 1.15 : 1 / 1.15), this.screenPt(e, e.currentTarget)); this.redraw(); };
   P.mid = function () { return { x: W / 2, y: (TOP + this.H - this.inset()) / 2 }; };
@@ -285,7 +349,7 @@
     template: IMG.tpl.GameIntro,
     logic: function (DC) {
       return class extends DC {
-        constructor(p) { super(p); this.map = new HoleMap(this, { sheetH: function () { return 316; }, rot: function () { return viewRot(TEE); }, pad: 18, maxZ: 6, points: function () { return [{ x: -72, y: -8 }, { x: 58, y: -8 }, { x: -72, y: 444 }, { x: 58, y: 444 }]; } }); }
+        constructor(p) { super(p); useHole(10); this.map = new HoleMap(this, { sheetH: function () { return 316; }, rot: function () { return viewRot(TEE); }, pad: 18, maxZ: 6, points: function () { return [{ x: -72, y: -8 }, { x: 58, y: -8 }, { x: -72, y: 444 }, { x: 58, y: 444 }]; } }); }
         mounted(c) { this.map.attach(c); }
         unmount() { this.map.detach(); }
         renderVals() {
@@ -307,7 +371,7 @@
     logic: function (DC) {
       return class extends DC {
         constructor(p) {
-          super(p); var self = this;
+          super(p); useHole(10); var self = this;
           this.state = { club: 0, shape: 0, wdir: 6, wstr: 1, X: { x: 0, y: 238 }, shot: null, before: 0 };
           this.map = new HoleMap(this, { sheetH: function () { return self.state.shot ? 372 : 404; }, rot: function () { return TEE_ROT; }, pad: 56, maxZ: 5,
             points: function () { var s = self.state, gm = self.gm(), pts = [TEE, s.X, { x: gm.Lx, y: gm.Ly }]; if (s.shot) pts.push(s.shot); return pts; },
@@ -371,7 +435,7 @@
     logic: function (DC) {
       return class extends DC {
         constructor(p) {
-          super(p); var self = this;
+          super(p); useHole(10); var self = this;
           var G = this.game = S.live.game || { wind: { deg: 270, str: 1 }, teeRot: TEE_ROT, ball: { x: 4, y: 224 }, lie: 'fairway', strokes: 1 };
           this.B = G.ball; this.rot = viewRot(this.B);
           var X = { x: GREEN.x, y: GREEN.y };
@@ -393,7 +457,7 @@
           var self = this, s = this.state, G = this.game, B = this.B, gm = this.gm(), sh = s.shot, n = G.strokes + 1;
           var toGreen = Math.round(Math.hypot(B.x - GREEN.x, B.y - GREEN.y)), lie = (LIE[G.lie] || LIE.rough)[0];
           return Object.assign(this.map.vals(function (map) { return drawShot(map, B, s.X, gm, sh, [50, 100, 150, 200].filter(function (r) { return r < toGreen + 40; })); }), windVals(G.wind.deg + this.map.view.rot, G.wind.str), selectVals(this, SECOND_CLUBS), {
-            mapLabel: 'Hole 10, shot ' + n + ', ' + toGreen + ' yards to the green. Tap to place your X, then drag anywhere to fine-tune it. Pinch or use the buttons to zoom. Arrow keys move the X.',
+            mapLabel: 'Hole ' + G.hole + ', shot ' + n + ', ' + toGreen + ' yards to the green. Tap to place your X, then drag anywhere to fine-tune it. Pinch or use the buttons to zoom. Arrow keys move the X.',
             shotTitle: 'Shot ' + n, lieChip: lie + ' \u00b7 ' + toGreen + ' yds out',
             windDesc: windDesc(G.wind, gm), windNote: (LIE[G.lie] || LIE.rough)[1] > 1 ? 'from the ' + lie.toLowerCase().replace('in the ', '').replace('fairway bunker', 'bunker') + ' the ball spreads more' : 'set on the tee',
             noShot: !sh, hasShot: !!sh, resultKicker: 'Shot ' + n,
@@ -477,6 +541,35 @@
     }
   });
 
+  /* ---------- the course: your tees (chosen once, kept), then a hole ---------- */
+  IMG.screen('GameCourse', {
+    template: IMG.tpl.GameCourse,
+    logic: function (DC) {
+      return class extends DC {
+        constructor(p) { super(p); this.state = { tee: S.data.gameTee || 'white' }; }
+        renderVals() {
+          var self = this, C = IMG.course, tee = this.state.tee;
+          return {
+            teeText: C.teeNames[tee] + ' tees',
+            tees: C.tees.map(function (col) {
+              var on = col === tee;
+              return { name: C.teeNames[col], on: on ? 'true' : 'false',
+                style: 'height: 56px; border-radius: 14px; cursor: pointer; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; box-sizing: border-box; font: 800 12px Archivo, sans-serif; border: 2px solid ' + (on ? '#002d5b' : '#e4e7ea') + '; background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b'),
+                dot: 'width: 16px; height: 16px; border-radius: 999px; box-sizing: border-box; background: ' + C.teeColors[col] + '; border: 2px solid ' + (on ? '#ffffff' : '#c9cdd2'),
+                pick: function () { S.data.gameTee = col; S.save(); self.setState({ tee: col }); } };
+            }),
+            holes: C.holes.map(function (h) {
+              var r = S.last('game', function (x) { return x.hole === h.n && x.mode === 'play'; });
+              return { n: String(h.n), img: h.img, sub: 'Par ' + h.par + ' \u00b7 ' + h.tees[tee] + ' yds',
+                last: r ? label(r.strokes, r.par) + ' \u00b7 ' + r.strokes : 'New', aria: 'Hole ' + h.n + ', par ' + h.par + ', ' + h.tees[tee] + ' yards',
+                pick: function () { S.data.gameTee = tee; S.save(); S.live.gameHole = h.n; S.live.play = null; } };
+            })
+          };
+        }
+      };
+    }
+  });
+
   /* ---------- play the hole: your bag, the X, and no preview ----------
      The ball flies the club's carry toward your X (a wedge, or a chip of 40 yds or less, can be hit
      shorter, to the X), the shape and the wind move it (the wind more when it flies higher), it lands
@@ -494,16 +587,19 @@
   /* the misses every choice is judged on, the same for everyone */
   var MISSES = normals(rng(20261217), 32);
 
-  function newPlay(seed) {
+  function newPlay(seed, hole, tee) {
+    useHole(hole || 1, tee);
     var s = seed == null ? Math.floor(Math.random() * 1e9) : seed, r = rng(s);
-    return { seed: s, wind: { deg: Math.floor(r() * 8) * 45 - TEE_ROT, str: Math.floor(r() * 3) }, ball: { x: TEE.x, y: TEE.y }, lie: 'tee', strokes: 0, shots: [], done: false, total: 0 };
+    return { seed: s, hole: HNUM, tee: TEECOL, par: PAR, wind: { deg: Math.floor(r() * 8) * 45 - viewRot(TEE), str: Math.floor(r() * 3) }, ball: { x: TEE.x, y: TEE.y }, lie: 'tee', strokes: 0, shots: [], done: false, total: 0 };
   }
   function clubSpread(carry) { var k = Math.min(carry, 260) / 260; return { lat: 0.042 + 0.028 * k, dep: 0.03 + 0.016 * k }; }
   function toPin(p) { return Math.round(Math.hypot(PIN.x - p.x, PIN.y - p.y)); }
-  /* a drop beside the pond, on the side the shot came from */
-  function pondDrop(from) {
-    var e = HOLE.pond, dx = from.x - e.x, dy = from.y - e.y, d = Math.hypot(dx, dy) || 1, r = Math.max(e.rx, e.ry) + 4;
-    return { x: f2(e.x + dx / d * r), y: f2(e.y + dy / d * r) };
+  /* a drop where the ball went into the water: back along its line until dry, plus 2 yds */
+  function pondDrop(from, f) {
+    var x = f.ex, y = f.ey, dx = from.x - x, dy = from.y - y, d = Math.hypot(dx, dy) || 1, i = 0;
+    while (i < d && cls(x + dx / d * i, y + dy / d * i) === 'water') i++;
+    i = Math.min(d, i + 2);
+    return { x: f2(x + dx / d * i), y: f2(y + dy / d * i) };
   }
   function canShorten(c, d) { return d < c.carry && (c.wedge || (d <= 40 && !c.wood)); }
   /* where a club and an X send the ball before the shape and the wind */
@@ -533,7 +629,7 @@
   /* what one ball costs: this stroke, any penalty, and the expected strokes left from where it stops */
   function cost(B, lie, f) {
     if (f.k === 'oob') return 2 + V(B.x, B.y, lie);
-    if (f.k === 'water') { var dr = pondDrop(B); return 2 + V(dr.x, dr.y, 'rough'); }
+    if (f.k === 'water') { var dr = pondDrop(B, f); return 2 + V(dr.x, dr.y, 'rough'); }
     return 1 + V(f.ex, f.ey, f.k);
   }
   /* a choice judged on the fixed misses: the expected strokes and how often it finds trouble */
@@ -579,7 +675,7 @@
     var u = { x: PIN.x - B.x, y: PIN.y - B.y }, dl = Math.hypot(u.x, u.y) || 1; u.x /= dl; u.y /= dl;
     var lat = (ch.A.x - B.x) * u.y - (ch.A.y - B.y) * u.x, along = (ch.A.x - B.x) * u.x + (ch.A.y - B.y) * u.y;
     var aim = Math.abs(lat) < 2 ? 'at the flag' : Math.round(Math.abs(lat)) + ' yds ' + (lat > 0 ? 'right' : 'left') + ' of the flag';
-    if (tee) { var m = fairwayMid(ch.A.y), off = ch.A.x - m; aim = Math.abs(off) < 2 ? 'at the middle of the fairway' : Math.round(Math.abs(off)) + ' yds ' + (off > 0 ? 'right' : 'left') + ' of the fairway middle'; }
+    if (tee && PAR > 3 && HOLE.fairway.length) { var m = fairwayMid(ch.A.y), off = ch.A.x - m; aim = Math.abs(off) < 2 ? 'at the middle of the fairway' : Math.round(Math.abs(off)) + ' yds ' + (off > 0 ? 'right' : 'left') + ' of the fairway middle'; }
     if (!tee && along < dl - 25) aim = 'short of the green, ' + aim;
     return ch.club + (ch.partial ? ' (' + Math.round(ch.d) + ' yds)' : '') + ', ' + SHAPES[ch.shape] + (tee ? '' : ', ' + HNAMES[ch.height]) + ', aimed ' + aim;
   }
@@ -598,6 +694,7 @@
   }
   /* the review of a round: every shot, and the decisions out of 100 */
   function review(round) {
+    useHole(round.hole || 10, round.tee);
     if (round.review) return round.review;
     var clubs = round.clubs || shotClubs(), lostAll = 0;
     var shots = (round.shots || []).map(function (s) { var r = reviewShot(s, round.wind, clubs); lostAll += r.lost; return r; });
@@ -618,13 +715,13 @@
       G.strokes = n + 1; out.next = { x: B.x, y: B.y, lie: G.lie };
       out.caddie = 'Out of bounds: one penalty stroke, and you play again from the same spot.' + wind; out.big = 'Shot ' + (n + 2); out.small = 'next, from the same spot'; out.again = true;
     } else if (ke === 'water') {
-      var drop = pondDrop(B); G.strokes = n + 1; out.next = { x: drop.x, y: drop.y, lie: 'rough' };
+      var drop = pondDrop(B, f); G.strokes = n + 1; out.next = { x: drop.x, y: drop.y, lie: 'rough' };
       out.caddie = 'In the pond: one penalty stroke, and you drop beside it.' + wind; out.big = toPin(drop) + ' yds'; out.small = 'to the pin from the drop';
     } else if (ke === 'green') {
       var ft = Math.max(1, Math.round(Math.hypot(f.ex - PIN.x, f.ey - PIN.y) * 3)), pu = putts(ft, r);
       G.strokes = n; G.done = true; G.total = n + pu; rec.putts = pu; rec.feet = ft;
       out.caddie = 'On the green, ' + ft + ' ft from the hole, and ' + pu + (pu === 1 ? ' putt.' : ' putts.') + wind;
-      out.big = String(G.total); out.small = 'strokes on a par 4';
+      out.big = String(G.total); out.small = 'strokes on a par ' + (G.par || 4);
     } else {
       G.strokes = n; out.next = { x: end.x, y: end.y, lie: ke === 'fringe' ? 'fairway' : ke };
       out.caddie = (ke === 'fairway' ? 'In the fairway, a good lie.' : ke === 'fringe' ? 'Just off the green, on the fringe.' : ke === 'rough' ? 'In the rough: the next shot spreads more.' : ke === 'bunker' ? 'In the sand: the next shot spreads more.' : 'In the trees: the next shot spreads a lot. Getting back to the fairway is a fine choice.') + wind;
@@ -637,8 +734,8 @@
   /* the first X and club of a shot: toward the flag, as far as the longest club, with the club that carries closest */
   function shotStart(G, clubs) {
     var B = G.ball, d = Math.hypot(PIN.x - B.x, PIN.y - B.y), far = clubs[0].carry, X;
-    if (G.lie === 'tee') X = { x: 0, y: Math.min(far, 250) };
-    else if (d <= far + 10) X = { x: PIN.x, y: PIN.y };
+    if (d <= far + 10) X = { x: PIN.x, y: PIN.y };
+    else if (G.lie === 'tee') { var tl = Math.hypot(TURN.x - B.x, TURN.y - B.y) || 1, go = Math.min(far, 250, tl); X = { x: f2(B.x + (TURN.x - B.x) * go / tl), y: f2(B.y + (TURN.y - B.y) * go / tl) }; }
     else X = { x: f2(B.x + (PIN.x - B.x) * far / d), y: f2(B.y + (PIN.y - B.y) * far / d) };
     var dX = Math.hypot(X.x - B.x, X.y - B.y), best = 0;
     clubs.forEach(function (c, i) { if (Math.abs(c.carry - dX) < Math.abs(clubs[best].carry - dX)) best = i; });
@@ -648,18 +745,18 @@
     var c = shotClubs();
     return c.length ? c : DEFAULT_BAG.slice(0, 13).map(function (b) { return { n: b[0], carry: b[1], label: b[0] + ' \u00b7 ' + b[1], wedge: b[1] <= 120, wood: /driver|wood/i.test(b[0]) }; });
   }
-  function finishRound(G, clubs) { return { hole: 10, strokes: G.total, mode: 'play', seed: G.seed, wind: { deg: G.wind.deg, str: G.wind.str }, clubs: clubs.map(function (c) { return { n: c.n, carry: c.carry, wedge: c.wedge, wood: c.wood }; }), shots: G.shots }; }
+  function finishRound(G, clubs) { return { hole: G.hole || 10, tee: G.tee || '', par: G.par || 4, strokes: G.total, mode: 'play', seed: G.seed, wind: { deg: G.wind.deg, str: G.wind.str }, clubs: clubs.map(function (c) { return { n: c.n, carry: c.carry, wedge: c.wedge, wood: c.wood }; }), shots: G.shots }; }
   /* a round played the simple way (at the flag with the closest club), for the preview */
-  function sampleRound(seed) {
-    var clubs = roundClubs(), G = newPlay(seed);
+  function sampleRound(seed, hole, tee) {
+    var clubs = roundClubs(), G = newPlay(seed, hole || 1, tee || 'white');
     while (!G.done) { var st = shotStart(G, clubs), o = playShot(G, { club: clubs[st.club], X: st.X, shape: 0, height: 1 }); if (o.next) { G.ball = { x: o.next.x, y: o.next.y }; G.lie = o.next.lie; } }
     return finishRound(G, clubs);
   }
   function lastRound() {
     var r = S.last('game', function (x) { return x.mode === 'play' && x.shots && x.shots.length; });
-    if (r) return r;
-    if (!S.live.sample) S.live.sample = sampleRound(4242);
-    return S.live.sample;
+    if (!r) r = S.live.sample || (S.live.sample = sampleRound(4242));
+    useHole(r.hole || 10, r.tee);
+    return r;
   }
   IMG.game.review = review;
   IMG.game.sampleRound = sampleRound;
@@ -714,18 +811,19 @@
       return class extends DC {
         constructor(p) {
           super(p); var self = this;
-          if (!S.live.play || S.live.play.done) S.live.play = newPlay();
+          if (!S.live.play || S.live.play.done) S.live.play = newPlay(null, S.live.gameHole || 1, S.data.gameTee || 'white');
+          else useHole(S.live.play.hole, S.live.play.tee);
           this.play = S.live.play; this.clubs = roundClubs();
           this.rot = viewRot(this.play.ball);
           this.state = shotStart(this.play, this.clubs);
-          this.map = new HoleMap(this, { sheetH: function () { return self.state.shot ? 336 : 320; }, rot: function () { return self.rot; }, pad: 52, maxZ: 5,
+          this.map = new HoleMap(this, { sheetH: function () { return self.state.shot ? 336 : 320; }, rot: function () { return self.rot; }, pad: 52, maxZ: (HOLE.real ? 4 : 5),
             points: function () { var s = self.state, B = self.play.ball, pts = [B, s.X]; if (Math.hypot(PIN.x - B.x, PIN.y - B.y) < 300) pts.push({ x: PIN.x, y: PIN.y + 12 }); if (s.shot) pts.push(s.shot.land, s.shot.end); return pts; },
             aimable: function () { return !self.state.shot && !self.play.done; }, getX: function () { return self.state.X; }, setX: function (p) { self.setX(p); } });
         }
         mounted(c) { this.map.attach(c); }
         unmount() { this.map.detach(); }
         setX(p) {
-          var B = this.play.ball, x = Math.max(-95, Math.min(95, p.x)), y = Math.max(-10, Math.min(445, p.y)), d = Math.hypot(x - B.x, y - B.y);
+          var B = this.play.ball, x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, p.x)), y = Math.max(BOUNDS.y0, Math.min(BOUNDS.y1, p.y)), d = Math.hypot(x - B.x, y - B.y);
           if (d > 320) { x = B.x + (x - B.x) * 320 / d; y = B.y + (y - B.y) * 320 / d; }
           this.setState({ X: { x: Math.round(x * 2) / 2, y: Math.round(y) } });
         }
@@ -747,10 +845,10 @@
           if (!nx || G.done) return;
           var from = this.rot; G.ball = { x: nx.x, y: nx.y }; G.lie = nx.lie; this.turnTo(from);
         }
-        playAgain() { var from = this.rot; this.play = S.live.play = newPlay(); this.turnTo(from); }
+        playAgain() { var from = this.rot; this.play = S.live.play = newPlay(null, this.play.hole, this.play.tee); this.turnTo(from); }
         renderVals() {
           var self = this, s = this.state, G = this.play, B = G.ball, sh = s.shot, n = G.strokes + 1, gm = this.gm();
-          var pin = toPin(B), tee = G.lie === 'tee', lie = tee ? 'Tee' : (LIE[G.lie] || LIE.rough)[0];
+          var pin = toPin(B), tee = G.lie === 'tee', lie = tee ? (G.tee && IMG.course ? IMG.course.teeNames[G.tee] + ' tee' : 'Tee') : (LIE[G.lie] || LIE.rough)[0];
           var history = G.shots.slice(0, sh ? -1 : G.shots.length);
           return Object.assign(this.map.vals(function (map) { return drawPlay(map, B, s.X, sh, history, [50, 100, 150, 200, 250, 300].filter(function (r) { return r < Math.max(pin + 40, 120); })); }),
             windVals(G.wind.deg + this.map.view.rot, G.wind.str), selectVals(this, this.clubs), {
@@ -760,7 +858,7 @@
               selGrid: tee ? 'display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; flex-shrink: 0' : 'display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; flex-shrink: 0',
               windDesc: windDesc(G.wind, gm), windNote: this.lieSpread() > 1 ? 'from the ' + lie.toLowerCase().replace('in the ', '').replace('fairway bunker', 'bunker') + ' the ball spreads more' : 'today\u2019s wind',
               noShot: !sh, hasShot: !!sh, resultKicker: sh ? 'Shot ' + G.shots[G.shots.length - 1].n : '',
-              scoreChip: sh ? (G.done ? label(G.total) + ' \u00b7 ' + G.total : 'Strokes so far \u00b7 ' + G.strokes) : '',
+              scoreChip: sh ? (G.done ? label(G.total, G.par) + ' \u00b7 ' + G.total : 'Strokes so far \u00b7 ' + G.strokes) : '',
               lieTitle: sh ? (sh.picked ? 'Picked up' : sh.title) : '', lieSub: sh ? sh.sub : '', distBig: sh ? sh.big : '', distSmall: sh ? sh.small : '', caddie: sh ? sh.caddie : '',
               notDone: !!sh && !G.done, isDone: !!sh && G.done, nextText: sh && sh.again ? 'Hit again' : 'Next shot',
               nextShot: function () { self.nextShot(); },
@@ -774,8 +872,8 @@
 
   /* ---------- the hole report: your decisions next to your score ---------- */
   var GOLD = '#f5c518';
-  function lesson(dec, strokes) {
-    var good = dec >= 80, scored = strokes <= 4;
+  function lesson(dec, strokes, par) {
+    var good = dec >= 80, scored = strokes <= (par || 4);
     if (good && scored) return ['Good choices, good score', 'You picked smart targets and the score followed. Play it the same way next time.'];
     if (good) return ['Good choices, bad bounce', 'Your choices were right and the misses cost you. That happens: keep making the same choices.'];
     if (scored) return ['A lucky score', 'The score was good, but your choices risked more than they needed to. The replay shows the safer lines.'];
@@ -788,13 +886,13 @@
       return class extends DC {
         constructor(p) { super(p); this.round = lastRound(); this.rv = review(this.round); if (this.round.id) S.save(); }
         renderVals() {
-          var r = this.round, rv = this.rv, gr = IMG.iq.grade(rv.decisions, 100), ls = lesson(rv.decisions, r.strokes);
+          var r = this.round, rv = this.rv, gr = IMG.iq.grade(rv.decisions, 100), ls = lesson(rv.decisions, r.strokes, r.par);
           return {
-            kicker: 'Hole 10 \u00b7 par 4 \u00b7 ' + WIND[r.wind.str][0].toLowerCase() + ' wind, ' + WIND[r.wind.str][1] + ' mph' + (r.id ? '' : ' \u00b7 sample round'),
+            kicker: 'Hole ' + (r.hole || 10) + ' \u00b7 par ' + (r.par || 4) + (r.tee && IMG.course ? ' \u00b7 ' + IMG.course.teeNames[r.tee].toLowerCase() + ' tees' : '') + ' \u00b7 ' + WIND[r.wind.str][0].toLowerCase() + ' wind, ' + WIND[r.wind.str][1] + ' mph' + (r.id ? '' : ' \u00b7 sample round'),
             decisions: String(rv.decisions), grade: gr,
             gradeChip: 'min-width: 44px; height: 30px; padding: 0 8px; box-sizing: border-box; border-radius: 9px; display: flex; align-items: center; justify-content: center; font-family: \'Barlow Condensed\', \'Arial Narrow\', sans-serif; font-weight: 800; font-size: 20px; background: ' + IMG.iq.gradeColor(gr) + '; color: ' + IMG.iq.gradeText(gr),
             decColor: 'color: ' + IMG.iq.letterColor(gr),
-            strokes: String(r.strokes), scoreName: label(r.strokes),
+            strokes: String(r.strokes), scoreName: label(r.strokes, r.par),
             lostAll: rv.lost < 0.05 ? 'No strokes lost to your choices' : rv.lost.toFixed(2) + ' strokes lost to your choices',
             lessonTitle: ls[0], lessonText: ls[1],
             rows: rv.shots.map(function (s) {
@@ -803,7 +901,7 @@
                 lost: lostText(s.lost), lostStyle: 'font-size: 13px; font-weight: 800; white-space: nowrap; color: ' + (best ? '#1a7f3c' : '#c83a3a'), grade: g2,
                 chip: 'min-width: 36px; height: 26px; padding: 0 6px; box-sizing: border-box; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: \'Barlow Condensed\', \'Arial Narrow\', sans-serif; font-weight: 800; font-size: 16px; background: ' + IMG.iq.gradeColor(g2) + '; color: ' + IMG.iq.gradeText(g2) };
             }),
-            playAgain: function () { S.live.play = null; }
+            playAgain: function () { S.live.play = null; S.live.gameHole = r.hole || 1; }
           };
         }
       };
@@ -819,7 +917,7 @@
           super(p); var self = this;
           this.round = lastRound(); this.rv = review(this.round); this.clubs = this.round.clubs || roundClubs();
           this.state = { i: 0 }; this.rot = viewRot(this.round.shots[0].from);
-          this.map = new HoleMap(this, { sheetH: function () { return 318; }, rot: function () { return self.rot; }, pad: 30, maxZ: 6,
+          this.map = new HoleMap(this, { sheetH: function () { return 318; }, rot: function () { return self.rot; }, pad: 30, maxZ: (HOLE.real ? 3.2 : 6),
             // framed on where the balls land: your spread, the best one and where yours stopped
             points: function () { var s = self.round.shots[self.state.i], g2 = self.gms(), pts = [s.end, s.land]; [g2.you, g2.best].forEach(function (q) { var r = 2 * Math.max(q.sg, q.sd); pts.push({ x: q.Lx - r, y: q.Ly - r }, { x: q.Lx + r, y: q.Ly + r }); }); if (Math.hypot(PIN.x - s.from.x, PIN.y - s.from.y) < 300) pts.push({ x: PIN.x, y: PIN.y + 12 }); return pts; } });
         }
@@ -843,7 +941,7 @@
           };
           var pctT = function (t) { return Math.round(t * 100) + '%'; };
           var why = best ? 'That was the best choice from here.' + (v.youTrouble >= 0.05 ? ' It still found trouble ' + pctT(v.youTrouble) + ' of the time, so nothing safer was on.' : '')
-            : 'Your choice cost ' + v.lost.toFixed(2) + ' strokes on average. Your line found trouble ' + pctT(v.youTrouble) + ' of the time, the best line ' + pctT(v.best.trouble) + '.';
+            : 'Your choice cost ' + v.lost.toFixed(2) + ' strokes on average. ' + (v.best.trouble > v.youTrouble + 0.02 ? 'The best option takes a little more risk (trouble ' + pctT(v.best.trouble) + ' of the time, yours ' + pctT(v.youTrouble) + ') but leaves an easier next shot.' : 'Your line found trouble ' + pctT(v.youTrouble) + ' of the time, the best line ' + pctT(v.best.trouble) + '.');
           return Object.assign(this.map.vals(draw), windVals(this.round.wind.deg + this.map.view.rot, this.round.wind.str), {
             mapLabel: 'Replay of shot ' + s.n + '. White: the spread of your choice. Gold: the spread of the best choice.',
             keyAim: function () {}, noShot: false,

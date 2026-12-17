@@ -15,7 +15,7 @@
     if (a.key === 'short') return r.shots.length + ' shots';
     if (a.key === 'updown') return r.holes.filter(function (h) { return h.score <= 2; }).length + ' of ' + r.holes.length + ' up and down';
     if (a.key === 'iq') return r.score + ' of ' + r.n + ' right';
-    return IMG.game.chip() + ' on hole 10';
+    return IMG.game.chip() + ' on hole ' + IMG.game.lastHole();
   }
   IMG.screen('Main', {
     template: IMG.tpl.Main,
