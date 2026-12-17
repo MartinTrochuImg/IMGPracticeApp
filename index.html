@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IMG Practice</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#f3f7fb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="IMG Practice">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/base.css">
+</head>
+<body>
+<div id="stage">
+  <div id="frame"><div id="phone"><div id="screen" role="main"></div></div></div>
+</div>
+<div id="welcome" hidden>
+  <form id="welcomeForm" autocomplete="off">
+    <h1>Welcome to IMG Practice</h1>
+    <p>What should we call you? Your sessions, scores and progress stay on this phone.</p>
+    <label for="nameInput">First name</label>
+    <input id="nameInput" name="name" type="text" maxlength="24" autocapitalize="words" autocorrect="off" required>
+    <button type="submit">Start practicing</button>
+  </form>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<noscript><p style="padding:24px;font-family:sans-serif">IMG Practice needs JavaScript to run.</p></noscript>
+<script src="js/dc.js"></script>
+<script src="js/store.js"></script>
+<script src="js/golf.js"></script>
+<script src="js/zones.js"></script>
+<script src="js/library.js"></script>
+<script src="js/maps.js"></script>
+<script src="js/templates.js"></script>
+<script src="js/quizdata.js"></script>
+<script src="js/screens/ported.js"></script>
+<script src="js/screens/putting.js"></script>
+<script src="js/screens/lag.js"></script>
+<script src="js/screens/shortgame.js"></script>
+<script src="js/screens/golfiq.js"></script>
+<script src="js/screens/game.js"></script>
+<script src="js/screens/progress.js"></script>
+<script src="js/screens/coach.js"></script>
+<script src="js/screens/home.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
