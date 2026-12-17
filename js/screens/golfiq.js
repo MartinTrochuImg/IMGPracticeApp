@@ -17,7 +17,7 @@
   function letterColor(gr) { return DEEP[gr] || gradeColor(gr); }
   function grade(right, n) { var p = n ? right / n * 100 : 0; for (var i = 0; i < GRADES.length; i++) if (p >= GRADES[i][0] - 1e-9) return GRADES[i][1]; return 'F'; }
   IMG.iq = {
-    grade: grade, gradeColor: gradeColor, gradeText: gradeText,
+    grade: grade, gradeColor: gradeColor, gradeText: gradeText, letterColor: letterColor,
     /* the questions asked are kept with the attempt (the coach can add or change questions later) */
     record: function (quiz, i, pick, right, n) {
       var L = S.live.iq;
