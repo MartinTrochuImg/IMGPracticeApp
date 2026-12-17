@@ -1,4 +1,4 @@
-/* Game: hole 10, played on a drawn map.
+/* Game: the example hole (hole 1 of the course, white tees) and the course, holes 1 to 6, one at a time or as a round.
    - the hole intro shows the whole hole; pinch, drag, the mouse wheel and + / - / fit zoom and pan
    - the map always looks down the shot: from the ball to the flag is straight up the screen,
      so on the second shot it turns to face the green from wherever the tee shot finished
@@ -10,7 +10,7 @@
   var IMG = g.IMG, S = IMG.store;
   function label(strokes, par) { var d = strokes - (par || 4); return d <= -2 ? 'Eagle' : d === -1 ? 'Birdie' : d === 0 ? 'Par' : d === 1 ? 'Bogey' : d === 2 ? 'Double bogey' : '+' + d; }
   IMG.game = {
-    record: function (strokes, extra) { S.push('game', Object.assign({ hole: 10, strokes: strokes }, extra || {})); },
+    record: function (strokes, extra) { return S.push('game', Object.assign({ hole: 10, strokes: strokes }, extra || {})); },
     lastText: function () { var r = S.last('game'); return r ? label(r.strokes, r.par) + ' \u00b7 ' + r.strokes : 'No score yet'; },
     chip: function () { var r = S.last('game'); return r ? label(r.strokes, r.par) : 'New'; },
     lastHole: function () { var r = S.last('game'); return r ? r.hole || 10 : 10; },
@@ -62,7 +62,7 @@
     });
     var bunk = c.bunkers.map(function (b) { return typeof b[0] === 'number' ? { e: ell(b) } : { p: poly(b) }; });
     var W2 = f2(c.w * k), H2 = f2(Hy);
-    var art = '<rect x="-2000" y="-2000" width="' + (W2 + 4000) + '" height="' + (H2 + 4000) + '" fill="#f4f6f1"></rect>' +
+    var art = '<rect x="-2000" y="-2000" width="' + (W2 + 4000) + '" height="' + (H2 + 4000) + '" fill="#ffffff"></rect>' +
       '<image href="' + c.img + '" x="0" y="0" width="' + W2 + '" height="' + H2 + '" preserveAspectRatio="none"></image>';
     return { real: true, n: c.n, par: c.par, k: k, w: W2, h: H2, art: art, pin: pin, turn: L.length > 2 ? L[1] : pin, tees: tees, cardYds: c.tees,
       hole: { real: true, fairway: c.fairway.length ? poly(c.fairway[0]) : [], fairways: c.fairway.map(poly), green: ell(c.green), fringe: ell(c.green, 2.5),
@@ -141,7 +141,7 @@
     }
     if (k === 'fringe') return { total: n + 1 + (r < 0.6 ? 1 : 2), text: 'On the fringe, chip and putt' };
     if (k === 'bunker') return { total: n + 1 + (r < 0.45 ? 1 : 2), text: 'Greenside bunker, blast and putt' };
-    if (k === 'water') return { total: n + 2 + (r < 0.5 ? 1 : 2), text: 'In the pond, penalty stroke, pitch and putt' };
+    if (k === 'water') return { total: n + 2 + (r < 0.5 ? 1 : 2), text: 'In the water, penalty stroke, pitch and putt' };
     return { total: n + 1 + (r < 0.5 ? 1 : 2), text: 'Short of the green, chip and putt' };
   }
   /* where the ball is expected to land: the X moved by the shot shape and the wind (deg: where it blows to, on the hole) */
@@ -344,18 +344,26 @@
     };
   }
 
-  /* ---------- 26: the hole ---------- */
+  /* ---------- 26: the example hole (hole 1 of the course, from the white tees) ---------- */
+  var EX_HOLE = 1, EX_TEE = 'white';
+  function useExample() { useHole(EX_HOLE, EX_TEE); }
+  function exInfo() { var c = courseHole(EX_HOLE); return { n: EX_HOLE, par: c ? c.par : PAR, yds: c ? c.tees[EX_TEE] : Math.round(Math.hypot(PIN.x - TEE.x, PIN.y - TEE.y)) }; }
+  /* a point this far from the tee, toward the turn of the hole */
+  function alongTee(d) { var tl = Math.hypot(TURN.x - TEE.x, TURN.y - TEE.y) || 1, go = Math.min(d, tl); return { x: f2(TEE.x + (TURN.x - TEE.x) * go / tl), y: f2(TEE.y + (TURN.y - TEE.y) * go / tl) }; }
+  /* the example second shot, if the tee shot was skipped: the middle of the fairway, 250 yds out */
+  function exBall() { var p = alongTee(250); if (HOLE.fairway && HOLE.fairway.length) p.x = f2(fairwayMid(p.y)); return p; }
   IMG.screen('GameIntro', {
     template: IMG.tpl.GameIntro,
     logic: function (DC) {
       return class extends DC {
-        constructor(p) { super(p); useHole(10); this.map = new HoleMap(this, { sheetH: function () { return 316; }, rot: function () { return viewRot(TEE); }, pad: 18, maxZ: 6, points: function () { return [{ x: -72, y: -8 }, { x: 58, y: -8 }, { x: -72, y: 444 }, { x: 58, y: 444 }]; } }); }
+        constructor(p) { super(p); useExample(); this.map = new HoleMap(this, { sheetH: function () { return 316; }, rot: function () { return viewRot(TEE); }, pad: 18, maxZ: 3.2, points: function () { return [{ x: TEE.x, y: TEE.y - 10 }, TURN, { x: PIN.x, y: PIN.y + 18 }, { x: GREEN.x - 20, y: GREEN.y }, { x: GREEN.x + 20, y: GREEN.y }]; } }); }
         mounted(c) { this.map.attach(c); }
         unmount() { this.map.detach(); }
         renderVals() {
-          var last = IMG.game.last();
+          var last = IMG.game.last(), ex = exInfo();
           return Object.assign(this.map.vals(), {
-            mapLabel: 'Map of hole 10, par 4, 395 yards. Pinch or use the buttons to zoom.',
+            exHole: 'Hole ' + ex.n, exPar: 'Par ' + ex.par, exYds: ex.yds + ' yds',
+            mapLabel: 'Map of hole ' + ex.n + ', par ' + ex.par + ', ' + ex.yds + ' yards from the white tees. Pinch or use the buttons to zoom.',
             lastScore: IMG.game.lastText(), lastBig: last == null ? '\u2013' : String(last),
             teeOff: function () { S.live.game = null; }
           });
@@ -365,23 +373,27 @@
   });
 
   /* ---------- 27: the tee shot (the wind is set here) ---------- */
-  var TEE_ROT = viewRot(TEE);
   IMG.screen('GameTee', {
     template: IMG.tpl.GameTee,
     logic: function (DC) {
       return class extends DC {
         constructor(p) {
-          super(p); useHole(10); var self = this;
-          this.state = { club: 0, shape: 0, wdir: 6, wstr: 1, X: { x: 0, y: 238 }, shot: null, before: 0 };
-          this.map = new HoleMap(this, { sheetH: function () { return self.state.shot ? 372 : 404; }, rot: function () { return TEE_ROT; }, pad: 56, maxZ: 5,
+          super(p); useExample(); var self = this;
+          this.teeRot = viewRot(TEE);
+          this.state = { club: 0, shape: 0, wdir: 6, wstr: 1, X: alongTee(240), shot: null, before: 0 };
+          this.map = new HoleMap(this, { sheetH: function () { return self.state.shot ? 372 : 404; }, rot: function () { return self.teeRot; }, pad: 56, maxZ: 4,
             points: function () { var s = self.state, gm = self.gm(), pts = [TEE, s.X, { x: gm.Lx, y: gm.Ly }]; if (s.shot) pts.push(s.shot); return pts; },
             aimable: function () { return !self.state.shot; }, getX: function () { return self.state.X; }, setX: function (p) { self.setX(p); } });
         }
         mounted(c) { this.map.attach(c); }
         unmount() { this.map.detach(); }
-        wind() { return { deg: this.state.wdir * 45 - TEE_ROT, str: this.state.wstr }; }
+        wind() { return { deg: this.state.wdir * 45 - this.teeRot, str: this.state.wstr }; }
         gm() { var s = this.state; return geom(TEE, s.X, s.shape, this.wind(), TEE_CLUBS[s.club], 1); }
-        setX(p) { this.setState({ X: { x: Math.round(Math.max(-85, Math.min(85, p.x)) * 2) / 2, y: Math.round(Math.max(112, Math.min(345, p.y))) } }); }
+        setX(p) {
+          var x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, p.x)), y = Math.max(BOUNDS.y0, Math.min(BOUNDS.y1, p.y)), d = Math.hypot(x - TEE.x, y - TEE.y) || 1;
+          var k = d > 300 ? 300 / d : d < 100 ? 100 / d : 1; x = TEE.x + (x - TEE.x) * k; y = TEE.y + (y - TEE.y) * k;
+          this.setState({ X: { x: Math.round(x * 2) / 2, y: Math.round(y) } });
+        }
         renderVals() {
           var self = this, s = this.state, gm = this.gm(), club = TEE_CLUBS[s.club], sh = s.shot, wind = this.wind();
           var wdirs = [7, 0, 1, 6, -1, 2, 5, 4, 3].map(function (d) {
@@ -391,7 +403,8 @@
           });
           var out = sh && (sh.k === 'oob' || sh.k === 'water');
           return Object.assign(this.map.vals(function (map) { return drawShot(map, TEE, s.X, gm, sh, [150, 200, 250, 300]); }), windVals(wind.deg + this.map.view.rot, s.wstr), selectVals(this, TEE_CLUBS), {
-            mapLabel: 'Hole 10 from the tee. Tap to place your X, then drag anywhere to fine-tune it. Pinch or use the buttons to zoom. Arrow keys move the X.',
+            exTitle: 'Hole ' + HNUM + ' \u00b7 Par ' + PAR,
+            mapLabel: 'Hole ' + HNUM + ' from the tee. Tap to place your X, then drag anywhere to fine-tune it. Pinch or use the buttons to zoom. Arrow keys move the X.',
             shotTitle: s.before ? 'Shot ' + (s.before + 1) + ' \u00b7 re-tee' : 'Tee shot',
             wdirs: wdirs,
             strengthOpts: WIND.map(function (q, i) { return { value: String(i), label: q[0] + ' \u00b7 ' + q[1] + ' mph' }; }), strengthVal: String(s.wstr),
@@ -402,20 +415,21 @@
             caddie: sh ? sh.caddie : '', numbers: sh ? sh.numbers : '',
             again: function () { self.setState({ shot: null }); self.map.refit(); },
             reTee: function () { self.setState({ shot: null, before: s.before + 2 }); self.map.refit(); },
-            next: function () { S.live.game = { wind: wind, teeRot: TEE_ROT, ball: { x: f2(sh.x), y: f2(sh.y) }, lie: sh.k, strokes: s.before + 1 }; },
+            next: function () { S.live.game = { hole: HNUM, wind: wind, teeRot: self.teeRot, ball: { x: f2(sh.x), y: f2(sh.y) }, lie: sh.k, strokes: s.before + 1 }; },
             hit: function () {
               var draw = function () { var a = gauss() * gm.sg, b = gauss() * gm.sd; return [gm.Lx + gm.vx * a + gm.ux * b, gm.Ly + gm.vy * a + gm.uy * b]; };
               var P = draw(), k = cls(P[0], P[1]), dGreen = Math.round(Math.hypot(P[0] - GREEN.x, P[1] - GREEN.y)), counts = {}, N = 600;
               for (var i = 0; i < N; i++) { var q = draw(), c = cls(q[0], q[1]); if (c === 'fringe') c = 'fairway'; counts[c] = (counts[c] || 0) + 1; }
-              var nm = { fairway: 'fairway', rough: 'rough', bunker: 'bunker', trees: 'trees', oob: 'out of bounds' }, toward = gm.wLat + gm.sLat;
-              var names = { fairway: 'Fairway', fringe: 'Fairway', rough: P[0] < 4 ? 'Left rough' : 'Right rough', bunker: 'Fairway bunker', trees: 'In the trees', oob: 'Out of bounds', water: 'In the pond', green: 'On the green' };
+              var nm = { fairway: 'fairway', rough: 'rough', bunker: 'bunker', trees: 'trees', water: 'water', oob: 'out of bounds' }, toward = gm.wLat + gm.sLat;
+              var side = HOLE.fairway && HOLE.fairway.length && P[0] < fairwayMid(P[1]) ? 'left' : 'right', moving = Math.abs(toward) > 4 ? (toward < 0 ? 'left' : 'right') : '';
+              var names = { fairway: 'Fairway', fringe: 'Fairway', rough: side === 'left' ? 'Left rough' : 'Right rough', bunker: 'Fairway bunker', trees: 'In the trees', oob: 'Out of bounds', water: 'In the water', green: 'On the green' };
               var caddie = k === 'fairway' || k === 'fringe' ? 'Fairway. A good lie and a clear look at the green.'
                 : k === 'rough' ? 'In the rough. The grass grabs the club, so expect the ball to spread more.'
-                : k === 'bunker' ? 'Fairway bunker. The sand on the right sits 185 to 205 yds out.'
+                : k === 'bunker' ? 'Fairway bunker. Look at how far out the sand sits, then pick a club that stays short of it or carries it.'
                 : k === 'trees' ? 'In the trees. Take your medicine: play out sideways and make bogey your worst score.'
-                : k === 'water' ? 'In the pond. That is a penalty, so hit again from the tee.'
+                : k === 'water' ? 'In the water. That is a penalty, so hit again from the tee.'
                 : k === 'green' ? 'On the green from the tee!'
-                : 'Out of bounds. The houses start 28 yds left of the middle of the hole.' + (toward < -4 ? ' The ball was already moving left, toward them.' : '');
+                : 'Out of bounds.' + (moving === side ? ' The ball was already moving ' + side + ', toward it.' : '');
               var off = k === 'oob' || k === 'water';
               self.setState({ shot: { x: P[0], y: P[1], k: k === 'fringe' ? 'fairway' : k, chip: names[k], title: names[k], sub: off ? 'Stroke and distance' : 'Shot ' + (s.before + 1) + ' \u00b7 ' + club.n + ', ' + ['straight', 'fade', 'draw'][s.shape],
                 big: off ? 'Re-tee' : dGreen + ' yds', small: off ? 'Your next shot is ' + (s.before + 3) + ', from the tee' : 'to the middle of the green',
@@ -435,8 +449,8 @@
     logic: function (DC) {
       return class extends DC {
         constructor(p) {
-          super(p); useHole(10); var self = this;
-          var G = this.game = S.live.game || { wind: { deg: 270, str: 1 }, teeRot: TEE_ROT, ball: { x: 4, y: 224 }, lie: 'fairway', strokes: 1 };
+          super(p); useExample(); var self = this;
+          var G = this.game = (S.live.game && S.live.game.hole === HNUM ? S.live.game : null) || { hole: HNUM, wind: { deg: 270 - viewRot(TEE), str: 1 }, teeRot: viewRot(TEE), ball: exBall(), lie: 'fairway', strokes: 1 };
           this.B = G.ball; this.rot = viewRot(this.B);
           var X = { x: GREEN.x, y: GREEN.y };
           this.state = { club: clubFor(Math.hypot(X.x - this.B.x, X.y - this.B.y)), shape: 0, height: 1, X: X, shot: null };
@@ -449,8 +463,8 @@
         spread() { return (LIE[this.game.lie] || LIE.rough)[1]; }
         gm() { var s = this.state; return geom(this.B, s.X, s.shape, this.game.wind, SECOND_CLUBS[s.club], this.spread(), HEIGHTS[s.height][1]); }
         setX(p) {
-          var B = this.B, x = Math.max(-95, Math.min(95, p.x)), y = Math.max(B.y + 15, Math.min(445, p.y)), d = Math.hypot(x - B.x, y - B.y);
-          if (d > 260) { x = B.x + (x - B.x) * 260 / d; y = B.y + (y - B.y) * 260 / d; }
+          var B = this.B, x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, p.x)), y = Math.max(BOUNDS.y0, Math.min(BOUNDS.y1, p.y)), d = Math.hypot(x - B.x, y - B.y) || 1;
+          var k = d > 260 ? 260 / d : d < 15 ? 15 / d : 1; x = B.x + (x - B.x) * k; y = B.y + (y - B.y) * k;
           this.setState({ X: { x: Math.round(x * 2) / 2, y: Math.round(y) } });
         }
         renderVals() {
@@ -470,18 +484,18 @@
               var draw = function () { var a = gauss() * gm.sg, b = gauss() * gm.sd; return [gm.Lx + gm.vx * a + gm.ux * b, gm.Ly + gm.vy * a + gm.uy * b]; };
               var P = draw(), k = cls(P[0], P[1]), counts = {}, N = 600;
               for (var i = 0; i < N; i++) { var q = draw(), c = cls(q[0], q[1]); if (layup) { if (c === 'fringe') c = 'fairway'; } else if (c === 'fairway' || c === 'rough' || c === 'trees') c = 'short'; counts[c] = (counts[c] || 0) + 1; }
-              var nm = layup ? { fairway: 'fairway', rough: 'rough', bunker: 'bunker', trees: 'trees' } : { green: 'green', fringe: 'fringe', bunker: 'bunker', water: 'pond', short: 'short or rough', oob: 'out of bounds' };
-              var f = finish(k, P[0], P[1], n), score = label(f.total), aimedPin = Math.hypot(X.x - PIN.x, X.y - PIN.y) < 8;
-              var caddie = layup ? (k === 'bunker' ? 'The lay-up found a fairway bunker. Start it a little right of that.' : 'You laid up and left a wedge in, so par needs a wedge close to the hole.')
-                : k === 'green' && aimedPin ? 'You went at a pin tucked behind the pond and it paid off. It was the high-risk line, so check the numbers.'
-                : k === 'green' ? 'On the green and away from the pond and the front-left bunker. You still have a putt.'
-                : k === 'water' ? 'The pond sits behind and left of the green. Aim at the middle and allow for the wind and your shape.'
-                : k === 'bunker' ? 'Sand guards the front-left of the green. The middle of the green is the safer miss.'
-                : k === 'fringe' ? 'Just off the green. You still have a chip and a putt, and the pond is nowhere near.'
-                : k === 'oob' ? 'Out of bounds is 28 yds left of the middle of the hole. That start line left no room.'
-                : 'Short of the green. A smooth swing with the right club matters more than a big swing.';
+              var nm = layup ? { fairway: 'fairway', rough: 'rough', bunker: 'bunker', trees: 'trees', water: 'water' } : { green: 'green', fringe: 'fringe', bunker: 'bunker', water: 'water', short: 'short or rough', oob: 'out of bounds' };
+              var f = finish(k, P[0], P[1], n), score = label(f.total, PAR), aimedPin = Math.hypot(X.x - PIN.x, X.y - PIN.y) < 8;
+              var caddie = layup ? (k === 'bunker' ? 'The lay-up found a fairway bunker. Pick a target that keeps the sand out of play.' : 'You laid up and left a wedge in, so par needs a wedge close to the hole.')
+                : k === 'green' && aimedPin ? 'You went straight at the flag and it paid off. Check the numbers below: that line can find trouble too.'
+                : k === 'green' ? 'On the green. You still have a putt.'
+                : k === 'water' ? 'In the water. Aim at the middle of the green and allow for the wind and your shape.'
+                : k === 'bunker' ? 'In the sand by the green. The middle of the green is the safer miss.'
+                : k === 'fringe' ? 'Just off the green. You still have a chip and a putt.'
+                : k === 'oob' ? 'Out of bounds. That start line left no room.'
+                : 'You missed the green. A smooth swing with the right club matters more than a big swing.';
               var three = f.text.indexOf('3 putts') > -1 ? ' The 3-putt cost you a stroke, so speed matters more than line from that far.' : '';
-              self.setState({ shot: { total: f.total, x: P[0], y: P[1], chip: score + ' \u00b7 ' + f.total + ' strokes', title: score, sub: f.text, big: String(f.total), small: 'strokes on a par 4',
+              self.setState({ shot: { total: f.total, x: P[0], y: P[1], chip: score + ' \u00b7 ' + f.total + ' strokes', title: score, sub: f.text, big: String(f.total), small: 'strokes on a par ' + PAR,
                 caddie: caddie + influence(gm, s.shape) + three, numbers: 'With your X, shape and wind: ' + pct(counts, N, nm) + '.' } });
               self.map.refit();
             }
@@ -548,8 +562,17 @@
       return class extends DC {
         constructor(p) { super(p); this.state = { tee: S.data.gameTee || 'white' }; }
         renderVals() {
-          var self = this, C = IMG.course, tee = this.state.tee;
+          var self = this, C = IMG.course, tee = this.state.tee, R = activeRound(), lastCard = S.last('gameRounds');
+          var so = R ? roundSoFar(R) : null, n = C.holes.length;
+          var totalYds = C.holes.reduce(function (a, h) { return a + (h.tees[tee] || 0); }, 0), totalPar = C.holes.reduce(function (a, h) { return a + h.par; }, 0);
           return {
+            noRound: !R, hasRound: !!R,
+            roundKicker: R ? 'Round in progress \u00b7 ' + C.teeNames[R.tee] + ' tees' : 'Holes 1\u2013' + n + ' \u00b7 par ' + totalPar + ' \u00b7 ' + totalYds.toLocaleString('en-US') + ' yds',
+            roundSub: R ? (so.par ? 'Next: hole ' + R.holes[R.at] + ' \u00b7 ' + toParText(so.toPar) + ' after ' + R.at : 'Next: hole ' + R.holes[R.at]) : 'Every hole in order, then your scorecard',
+            startRound: function () { startRound(tee); },
+            continueRound: function () { S.live.roundOn = true; S.live.viewRound = null; },
+            hasLast: !!lastCard, lastCardText: lastCard ? 'Last round \u00b7 ' + lastCard.strokes + ' (' + toParText(lastCard.strokes - lastCard.par) + ')' : '',
+            openLast: function () { S.live.cardId = lastCard ? lastCard.roundId : null; S.live.viewRound = null; },
             teeText: C.teeNames[tee] + ' tees',
             tees: C.tees.map(function (col) {
               var on = col === tee;
@@ -562,7 +585,7 @@
               var r = S.last('game', function (x) { return x.hole === h.n && x.mode === 'play'; });
               return { n: String(h.n), img: h.img, sub: 'Par ' + h.par + ' \u00b7 ' + h.tees[tee] + ' yds',
                 last: r ? label(r.strokes, r.par) + ' \u00b7 ' + r.strokes : 'New', aria: 'Hole ' + h.n + ', par ' + h.par + ', ' + h.tees[tee] + ' yards',
-                pick: function () { S.data.gameTee = tee; S.save(); S.live.gameHole = h.n; S.live.play = null; } };
+                pick: function () { S.data.gameTee = tee; S.save(); S.live.gameHole = h.n; S.live.play = null; S.live.roundOn = false; S.live.viewRound = null; } };
             })
           };
         }
@@ -579,7 +602,7 @@
   var ROLL = { fairway: 10, fringe: 10, rough: 5 };
   var STOPS = { water: 1, bunker: 1, oob: 1, trees: 1 };
   var TROUBLE = { water: 1, bunker: 1, oob: 1, trees: 1 };
-  var NAMES = { fairway: 'Fairway', fringe: 'Fringe', rough: 'Rough', bunker: 'Bunker', trees: 'In the trees', oob: 'Out of bounds', water: 'In the pond', green: 'On the green' };
+  var NAMES = { fairway: 'Fairway', fringe: 'Fringe', rough: 'Rough', bunker: 'Bunker', trees: 'In the trees', oob: 'Out of bounds', water: 'In the water', green: 'On the green' };
   var SHAPES = ['straight', 'fade', 'draw'], HNAMES = ['low', 'mid', 'high'];
 
   function rng(seed) { var a = seed >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -716,7 +739,7 @@
       out.caddie = 'Out of bounds: one penalty stroke, and you play again from the same spot.' + wind; out.big = 'Shot ' + (n + 2); out.small = 'next, from the same spot'; out.again = true;
     } else if (ke === 'water') {
       var drop = pondDrop(B, f); G.strokes = n + 1; out.next = { x: drop.x, y: drop.y, lie: 'rough' };
-      out.caddie = 'In the pond: one penalty stroke, and you drop beside it.' + wind; out.big = toPin(drop) + ' yds'; out.small = 'to the pin from the drop';
+      out.caddie = 'In the water: one penalty stroke, and you drop beside it.' + wind; out.big = toPin(drop) + ' yds'; out.small = 'to the pin from the drop';
     } else if (ke === 'green') {
       var ft = Math.max(1, Math.round(Math.hypot(f.ex - PIN.x, f.ey - PIN.y) * 3)), pu = putts(ft, r);
       G.strokes = n; G.done = true; G.total = n + pu; rec.putts = pu; rec.feet = ft;
@@ -745,7 +768,32 @@
     var c = shotClubs();
     return c.length ? c : DEFAULT_BAG.slice(0, 13).map(function (b) { return { n: b[0], carry: b[1], label: b[0] + ' \u00b7 ' + b[1], wedge: b[1] <= 120, wood: /driver|wood/i.test(b[0]) }; });
   }
-  function finishRound(G, clubs) { return { hole: G.hole || 10, tee: G.tee || '', par: G.par || 4, strokes: G.total, mode: 'play', seed: G.seed, wind: { deg: G.wind.deg, str: G.wind.str }, clubs: clubs.map(function (c) { return { n: c.n, carry: c.carry, wedge: c.wedge, wood: c.wood }; }), shots: G.shots }; }
+  function finishRound(G, clubs) { var r = { hole: G.hole || 10, tee: G.tee || '', par: G.par || 4, strokes: G.total, mode: 'play', seed: G.seed, wind: { deg: G.wind.deg, str: G.wind.str }, clubs: clubs.map(function (c) { return { n: c.n, carry: c.carry, wedge: c.wedge, wood: c.wood }; }), shots: G.shots }; if (G.roundId) r.roundId = G.roundId; return r; }
+
+  /* ---------- a round: holes 1 to 6 in order, from one set of tees, then the scorecard ----------
+     The round in progress is kept on the phone (S.data.gameRound), so it survives closing the app;
+     S.live.roundOn says the play screen is playing it (and not a single hole). */
+  function courseHoles() { return IMG.course ? IMG.course.holes.map(function (h) { return h.n; }) : []; }
+  function activeRound() { var R = S.data.gameRound; return R && R.at < R.holes.length ? R : null; }
+  function startRound(tee) {
+    S.data.gameRound = { id: String(Date.now()), tee: tee || S.data.gameTee || 'white', holes: courseHoles(), at: 0, cards: [] }; S.save();
+    S.live.roundOn = true; S.live.play = null; S.live.viewRound = null; S.live.cardId = null;
+  }
+  function toParText(d) { return d === 0 ? 'E' : (d > 0 ? '+' : '\u2212') + Math.abs(d); }
+  function roundSoFar(R) { var s = 0, p = 0; R.cards.forEach(function (c) { s += c.strokes; p += c.par; }); return { strokes: s, par: p, toPar: s - p }; }
+  /* a hole of the round is finished: write it on the card, and at the last hole keep the round */
+  function cardHole(G, rec) {
+    var R = S.data.gameRound; if (!R || R.id !== G.roundId) return;
+    var c = courseHole(G.hole);
+    R.cards.push({ hole: G.hole, par: G.par, yds: c ? c.tees[G.tee] : 0, strokes: G.total, rec: rec.id });
+    R.at++;
+    if (R.at >= R.holes.length) {
+      var t = roundSoFar(R);
+      S.push('gameRounds', { roundId: R.id, tee: R.tee, holes: R.cards, strokes: t.strokes, par: t.par });
+      S.live.cardId = R.id; S.live.roundOn = false; S.data.gameRound = null;
+    }
+    S.save();
+  }
   /* a round played the simple way (at the flag with the closest club), for the preview */
   function sampleRound(seed, hole, tee) {
     var clubs = roundClubs(), G = newPlay(seed, hole || 1, tee || 'white');
@@ -753,7 +801,7 @@
     return finishRound(G, clubs);
   }
   function lastRound() {
-    var r = S.last('game', function (x) { return x.mode === 'play' && x.shots && x.shots.length; });
+    var r = S.live.viewRound || S.last('game', function (x) { return x.mode === 'play' && x.shots && x.shots.length; });
     if (!r) r = S.live.sample || (S.live.sample = sampleRound(4242));
     useHole(r.hole || 10, r.tee);
     return r;
@@ -811,8 +859,10 @@
       return class extends DC {
         constructor(p) {
           super(p); var self = this;
-          if (!S.live.play || S.live.play.done) S.live.play = newPlay(null, S.live.gameHole || 1, S.data.gameTee || 'white');
-          else useHole(S.live.play.hole, S.live.play.tee);
+          var R = S.live.roundOn ? activeRound() : null, P0 = S.live.play;
+          if (R && (!P0 || P0.done || P0.roundId !== R.id)) { S.live.play = newPlay(null, R.holes[R.at], R.tee); S.live.play.roundId = R.id; }
+          else if (!R && (!P0 || P0.done || P0.roundId)) S.live.play = newPlay(null, S.live.gameHole || 1, S.data.gameTee || 'white');
+          else useHole(P0.hole, P0.tee);
           this.play = S.live.play; this.clubs = roundClubs();
           this.rot = viewRot(this.play.ball);
           this.state = shotStart(this.play, this.clubs);
@@ -832,7 +882,7 @@
         hit() {
           var s = this.state, G = this.play;
           var out = playShot(G, { club: this.clubs[s.club], X: s.X, shape: s.shape, height: s.height });
-          if (G.done) { var round = finishRound(G, this.clubs); IMG.game.record(G.total, round); }
+          if (G.done) { var round = finishRound(G, this.clubs), rec = IMG.game.record(G.total, round); S.live.viewRound = null; if (G.roundId) cardHole(G, rec); }
           // judge the shot quietly while the player looks at where it went, so the report opens at once
           var rec = G.shots[G.shots.length - 1], clubs = this.clubs;
           setTimeout(function () { reviewShot(rec, G.wind, clubs); if (G.done) S.save(); }, 400);
@@ -846,13 +896,28 @@
           var from = this.rot; G.ball = { x: nx.x, y: nx.y }; G.lie = nx.lie; this.turnTo(from);
         }
         playAgain() { var from = this.rot; this.play = S.live.play = newPlay(null, this.play.hole, this.play.tee); this.turnTo(from); }
+        /* the next hole of the round, on this screen: a new hole, so the map is framed again rather than turned */
+        nextHole() {
+          var R = activeRound(); if (!R) return;
+          S.live.roundOn = true;
+          this.play = S.live.play = newPlay(null, R.holes[R.at], R.tee); this.play.roundId = R.id;
+          this.rot = viewRot(this.play.ball); this.state = Object.assign(this.state, shotStart(this.play, this.clubs));
+          this.map.view = null; this.setState({});
+        }
         renderVals() {
           var self = this, s = this.state, G = this.play, B = G.ball, sh = s.shot, n = G.strokes + 1, gm = this.gm();
           var pin = toPin(B), tee = G.lie === 'tee', lie = tee ? (G.tee && IMG.course ? IMG.course.teeNames[G.tee] + ' tee' : 'Tee') : (LIE[G.lie] || LIE.rough)[0];
           var history = G.shots.slice(0, sh ? -1 : G.shots.length);
+          var R = S.data.gameRound, inRound = !!G.roundId, more = inRound && R && R.id === G.roundId && R.at < R.holes.length, done = !!sh && G.done;
+          var cardNow = inRound && R && R.id === G.roundId ? roundSoFar(R) : null, holeOf = inRound && R && R.id === G.roundId ? R.holes.indexOf(G.hole) + 1 : 0;
+          var roundText = !inRound ? 'Single hole' : 'Round \u00b7 ' + (holeOf || G.hole) + ' of ' + (R && R.holes ? R.holes.length : 6) + (cardNow && cardNow.par ? ' \u00b7 ' + toParText(cardNow.toPar) : '');
           return Object.assign(this.map.vals(function (map) { return drawPlay(map, B, s.X, sh, history, [50, 100, 150, 200, 250, 300].filter(function (r) { return r < Math.max(pin + 40, 120); })); }),
             windVals(G.wind.deg + this.map.view.rot, G.wind.str), selectVals(this, this.clubs), {
-              mapLabel: 'Hole 10, shot ' + n + ', ' + pin + ' yards to the pin. Tap to place your X, then drag anywhere to fine-tune it. Pinch or use the buttons to zoom. Arrow keys move the X.',
+              holeText: 'Hole ' + G.hole + ' \u00b7 Par ' + G.par, roundText: roundText,
+              soloDone: done && !inRound, roundNext: done && more, roundLast: done && inRound && !more,
+              nextHoleText: more ? 'Hole ' + R.holes[R.at] : '',
+              nextHole: function () { self.nextHole(); },
+              mapLabel: 'Hole ' + G.hole + ', shot ' + n + ', ' + pin + ' yards to the pin. Tap to place your X, then drag anywhere to fine-tune it. Pinch or use the buttons to zoom. Arrow keys move the X.',
               shotTitle: tee ? 'Tee shot' : 'Shot ' + n, lieChip: lie + ' \u00b7 ' + pin + ' yds to the pin',
               hasHeight: !tee,
               selGrid: tee ? 'display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; flex-shrink: 0' : 'display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 8px; flex-shrink: 0',
@@ -887,6 +952,7 @@
         constructor(p) { super(p); this.round = lastRound(); this.rv = review(this.round); if (this.round.id) S.save(); }
         renderVals() {
           var r = this.round, rv = this.rv, gr = IMG.iq.grade(rv.decisions, 100), ls = lesson(rv.decisions, r.strokes, r.par);
+          var more = r.roundId && activeRound() && activeRound().id === r.roundId ? activeRound() : null;
           return {
             kicker: 'Hole ' + (r.hole || 10) + ' \u00b7 par ' + (r.par || 4) + (r.tee && IMG.course ? ' \u00b7 ' + IMG.course.teeNames[r.tee].toLowerCase() + ' tees' : '') + ' \u00b7 ' + WIND[r.wind.str][0].toLowerCase() + ' wind, ' + WIND[r.wind.str][1] + ' mph' + (r.id ? '' : ' \u00b7 sample round'),
             decisions: String(rv.decisions), grade: gr,
@@ -901,7 +967,11 @@
                 lost: lostText(s.lost), lostStyle: 'font-size: 13px; font-weight: 800; white-space: nowrap; color: ' + (best ? '#1a7f3c' : '#c83a3a'), grade: g2,
                 chip: 'min-width: 36px; height: 26px; padding: 0 6px; box-sizing: border-box; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: \'Barlow Condensed\', \'Arial Narrow\', sans-serif; font-weight: 800; font-size: 16px; background: ' + IMG.iq.gradeColor(g2) + '; color: ' + IMG.iq.gradeText(g2) };
             }),
-            playAgain: function () { S.live.play = null; S.live.gameHole = r.hole || 1; }
+            playAgain: function () { S.live.play = null; S.live.roundOn = false; S.live.viewRound = null; S.live.gameHole = r.hole || 1; },
+            soloBtns: !r.roundId && S.live.viewRound !== r, roundNext: !!r.roundId && !!more, roundCard: (!!r.roundId && !more) || (!r.roundId && S.live.viewRound === r),
+            nextHoleText: more ? 'Hole ' + more.holes[more.at] : '',
+            goNext: function () { S.live.roundOn = true; S.live.viewRound = null; },
+            goCard: function () { if (r.roundId) S.live.cardId = r.roundId; S.live.viewRound = null; }
           };
         }
       };
@@ -952,6 +1022,71 @@
             prev: function () { if (i > 0) self.show(i - 1); }, next: function () { if (i < N - 1) self.show(i + 1); },
             stepText: (i + 1) + ' / ' + N
           });
+        }
+      };
+    }
+  });
+
+  /* ---------- the scorecard: every hole of the round, its score and its decisions ---------- */
+  function sampleCard() {
+    var holes = IMG.course ? IMG.course.holes : [], s = 0, p = 0;
+    var cards = holes.map(function (h) { var r = sampleRound(4242 + h.n, h.n, 'white'); s += r.strokes; p += h.par; return { hole: h.n, par: h.par, yds: h.tees.white, strokes: r.strokes, round: r }; });
+    return { sample: true, tee: 'white', holes: cards, strokes: s, par: p };
+  }
+  function findCard() {
+    var id = S.live.cardId, c = id ? S.last('gameRounds', function (x) { return x.roundId === id; }) : null;
+    return c || S.last('gameRounds') || S.live.sampleCard || (S.live.sampleCard = sampleCard());
+  }
+  function holeRound(h) { return h.round || (h.rec ? S.last('game', function (x) { return x.id === h.rec; }) : null); }
+  /* the usual card marks: a circle under par, a square over it, filled for two or more */
+  function scoreMark(strokes, par) {
+    var d = strokes - par, base = 'width: 34px; height: 34px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; font-family: \'Barlow Condensed\', \'Arial Narrow\', sans-serif; font-weight: 800; font-size: 21px; font-variant-numeric: tabular-nums; line-height: 1; ';
+    if (d <= -2) return base + 'border-radius: 999px; background: #c83a3a; color: #ffffff';
+    if (d === -1) return base + 'border-radius: 999px; border: 2px solid #c83a3a; color: #c83a3a';
+    if (d === 0) return base + 'color: #002d5b';
+    if (d === 1) return base + 'border-radius: 6px; border: 2px solid #002d5b; color: #002d5b';
+    return base + 'border-radius: 6px; background: #002d5b; color: #ffffff';
+  }
+  function gradeChip(gr, h) {
+    var on = gr && gr !== '\u2026';
+    return 'min-width: ' + (h || 30) + 'px; height: ' + (h || 26) + 'px; padding: 0 6px; box-sizing: border-box; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: \'Barlow Condensed\', \'Arial Narrow\', sans-serif; font-weight: 800; font-size: 16px; background: ' + (on ? IMG.iq.gradeColor(gr) : '#eef1f4') + '; color: ' + (on ? IMG.iq.gradeText(gr) : '#5a6b78');
+  }
+  IMG.screen('GameScorecard', {
+    template: IMG.tpl.GameScorecard,
+    logic: function (DC) {
+      return class extends DC {
+        constructor(p) { super(p); this.card = findCard(); this.state = { decs: {} }; }
+        mounted() {
+          // the decisions of each hole, one hole at a time, so the card shows at once
+          var self = this, holes = this.card.holes, i = 0;
+          (function next() {
+            if (self.dead) return;
+            if (i >= holes.length) { if (!self.card.sample) S.save(); return; }
+            var h = holes[i++], r = holeRound(h);
+            if (r && r.shots && r.shots.length) { var d = {}; d[h.hole] = review(r).decisions; self.setState({ decs: Object.assign({}, self.state.decs, d) }); }
+            setTimeout(next, 0);
+          })();
+        }
+        unmount() { this.dead = true; }
+        renderVals() {
+          var c = this.card, C = IMG.course, decs = this.state.decs, keys = Object.keys(decs);
+          var avg = keys.length ? Math.round(keys.reduce(function (a, k) { return a + decs[k]; }, 0) / keys.length) : null, gr = avg == null ? '' : IMG.iq.grade(avg, 100), d = c.strokes - c.par;
+          var yds = c.holes.reduce(function (a, h) { return a + (h.yds || 0); }, 0);
+          return {
+            kicker: 'Holes ' + c.holes[0].hole + '\u2013' + c.holes[c.holes.length - 1].hole + ' \u00b7 ' + (C ? C.teeNames[c.tee] : c.tee) + ' tees' + (c.sample ? ' \u00b7 sample round' : ''),
+            total: String(c.strokes), toPar: toParText(d), toParWords: d === 0 ? 'Even par' : Math.abs(d) + ' ' + (d > 0 ? 'over' : 'under') + ' par',
+            decisions: avg == null ? '\u2013' : String(avg), grade: gr || '\u2026', gradeChip: gradeChip(gr, 30).replace('min-width: 30px; height: 30px', 'min-width: 44px; height: 30px').replace('font-size: 16px', 'font-size: 20px'),
+            decColor: 'color: ' + (gr ? IMG.iq.letterColor(gr) : '#5a6b78'),
+            decNote: keys.length < c.holes.length ? 'Grading your choices\u2026' : 'Average of the ' + c.holes.length + ' holes',
+            rows: c.holes.map(function (h) {
+              var g2 = decs[h.hole] != null ? IMG.iq.grade(decs[h.hole], 100) : '\u2026';
+              return { hole: String(h.hole), par: String(h.par), yds: String(h.yds || ''), strokes: String(h.strokes), mark: scoreMark(h.strokes, h.par), grade: g2, chip: gradeChip(g2),
+                aria: 'Hole ' + h.hole + ', par ' + h.par + ', ' + h.strokes + ' strokes, ' + label(h.strokes, h.par) + '. Open the hole report.',
+                open: function () { S.live.viewRound = holeRound(h); if (c.roundId) S.live.cardId = c.roundId; } };
+            }),
+            totPar: String(c.par), totYds: yds.toLocaleString('en-US'), totStrokes: String(c.strokes),
+            newRound: function () { startRound(c.tee); }
+          };
         }
       };
     }
