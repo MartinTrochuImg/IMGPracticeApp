@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>IMG Practice: every screen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="css/fonts.css">
+<style>
+  :root { --navy: #002d5b; --blue: #0072ce; --ink: #10212f; --muted: #5a6b78; --line: #e4e7ea; --ground: #f3f7fb; --s: 0.6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e6ecf3; color: var(--ink); font-family: Archivo, system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 5; background: rgba(243, 247, 251, 0.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); padding: 14px 28px; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; }
+  h1 { margin: 0; font: 800 30px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; color: var(--navy); letter-spacing: 0.01em; }
+  .count { font-weight: 700; font-size: 13px; color: var(--muted); }
+  .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-left: auto; }
+  .seg { display: inline-flex; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .seg button { border: 0; background: transparent; border-radius: 999px; padding: 7px 14px; font: 800 12px Archivo, sans-serif; color: var(--muted); cursor: pointer; }
+  .seg button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  label.inline { display: inline-flex; align-items: center; gap: 8px; font: 800 11px Archivo, sans-serif; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  input[type="search"] { height: 34px; width: 180px; border-radius: 999px; border: 1px solid var(--line); padding: 0 14px; font: 700 13px Archivo, sans-serif; color: var(--navy); }
+  input[type="range"] { width: 110px; accent-color: var(--navy); }
+  nav.jump { display: flex; flex-wrap: wrap; gap: 6px; width: 100%; }
+  nav.jump a { font: 800 12px Archivo, sans-serif; color: var(--navy); background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; text-decoration: none; }
+  nav.jump a:hover { border-color: var(--navy); }
+  main { padding: 8px 28px 60px; }
+  section h2 { margin: 28px 0 14px; font: 800 22px/1 'Barlow Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; color: var(--navy); letter-spacing: 0.02em; scroll-margin-top: 130px; }
+  section h2 small { font: 700 13px Archivo, sans-serif; color: var(--muted); text-transform: none; margin-left: 8px; letter-spacing: 0; }
+  .grid { display: flex; flex-wrap: wrap; gap: 26px 22px; }
+  .card { width: calc(390px * var(--s)); }
+  .card[hidden] { display: none; }
+  .meta { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; }
+  .num { flex-shrink: 0; min-width: 24px; height: 20px; border-radius: 999px; background: var(--navy); color: #fff; font: 800 11px/20px Archivo, sans-serif; text-align: center; padding: 0 6px; }
+  .name { font: 800 14px Archivo, sans-serif; color: var(--ink); line-height: 1.2; }
+  .route { display: block; font: 600 11px ui-monospace, Consolas, monospace; color: var(--muted); margin-top: 2px; }
+  .phone { position: relative; width: calc(390px * var(--s)); height: calc(844px * var(--s)); border-radius: calc(44px * var(--s)); overflow: hidden; background: var(--ground); box-shadow: 0 12px 34px rgba(0, 45, 91, 0.16); border: 1px solid #d3dbe4; }
+  .phone iframe { position: absolute; left: 0; top: 0; width: 390px; height: 844px; border: 0; transform: scale(var(--s)); transform-origin: 0 0; background: var(--ground); }
+  .actions { display: flex; gap: 6px; margin-top: 8px; }
+  .actions a, .actions button { flex: 1; height: 30px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--navy); font: 800 11px Archivo, sans-serif; cursor: pointer; display: flex; align-items: center; justify-content: center; text-decoration: none; }
+  .actions a:hover, .actions button:hover { border-color: var(--navy); }
+  .note { font-size: 12px; color: var(--muted); font-weight: 600; margin: 4px 0 0; max-width: 900px; line-height: 1.45; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>IMG Practice · every screen</h1>
+    <div class="count" id="count"></div>
+  </div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Data shown in the screens">
+      <button type="button" data-data="demo" aria-pressed="true">Sample data</button>
+      <button type="button" data-data="empty" aria-pressed="false">Empty (first use)</button>
+    </div>
+    <label class="inline">Size <input type="range" id="size" min="0.35" max="1" step="0.05" value="0.6"></label>
+    <input type="search" id="filter" placeholder="Find a screen" aria-label="Find a screen">
+    <button type="button" class="seg" id="reloadAll" style="padding:7px 14px;font:800 12px Archivo,sans-serif;color:var(--navy);cursor:pointer">Reload all</button>
+  </div>
+  <nav class="jump" id="jump" aria-label="Sections"></nav>
+</header>
+<main id="main">
+  <p class="note">Each card is the real app (index.html) opened on one screen, so any change to the app shows here after a reload. Nothing you tap in a preview is saved to the app's data. Sample data fills the results and progress screens; Empty shows what a new player sees.</p>
+</main>
+<script>
+(function () {
+  'use strict';
+  var SECTIONS = [
+    ['Home', [
+      ['Main', 'Home (player)'], ['Main', 'Home (coach)', 'coach'], ['MyProgress', 'My progress']]],
+    ['Putting', [
+      ['PuttSetupV2', 'Putting setup'], ['QuickCard', 'Quick card'], ['ProperPutt', 'Proper session: putt'], ['ProperLeave', 'Proper session: after a miss'], ['PuttResultsV2', 'Putting results']]],
+    ['Lag putting', [
+      ['LagCoach', 'Coach\u2019s drill'], ['LagBuild', 'Build my own'], ['LagPutt', 'Lag putt'], ['LagResults', 'Lag results']]],
+    ['Short game', [
+      ['ShortSetup', 'Short game setup'], ['ShortTestOverview', 'Shot test overview'], ['ShortRandSetup', 'Randomized setup'], ['ShortShot', 'One shot'],
+      ['UpDownCoach', 'Up & down: coach\u2019s course'], ['UpDownRand', 'Up & down: randomized'], ['UpDownHole', 'Up & down: hole'], ['UpDownCard', 'Up & down: results']]],
+    ['Golf IQ', [
+      ['GolfIQHub', 'Golf IQ hub'], ['GolfIQQuiz', 'Course management quiz'], ['GolfIQResults', 'Course management results'], ['RulesQuiz', 'Rules quiz'], ['RulesResults', 'Rules results']]],
+    ['Game · hole 10', [
+      ['GameIntro', 'Game intro'], ['GameTee', 'Tee shot'], ['GameSecond', 'Second shot']]],
+    ['Coach view', [
+      ['PuttingGreen', 'Putting drills'], ['DrillEditor', 'Drill editor'], ['ChippingCourse', 'Short game courses'], ['CourseEditor', 'Course editor'], ['QuizBuilder', 'Quiz builder'], ['ShareCode', 'Share code']]]
+  ];
+
+  var main = document.getElementById('main'), jump = document.getElementById('jump');
+  var data = localStorage.getItem('imgpractice.preview.data') || 'demo';
+  var size = parseFloat(localStorage.getItem('imgpractice.preview.size')) || 0.6;
+  var frames = [], cards = [], n = 0, screens = {};
+
+  function src(route, mode) { return 'index.html?preview=' + data + (mode ? '&mode=' + mode : '') + '#/' + route; }
+
+  SECTIONS.forEach(function (sec, si) {
+    var s = document.createElement('section'), id = 'sec' + si;
+    s.innerHTML = '<h2 id="' + id + '">' + sec[0] + '<small>' + sec[1].length + ' screens</small></h2><div class="grid"></div>';
+    var grid = s.querySelector('.grid');
+    var a = document.createElement('a'); a.href = '#' + id; a.textContent = sec[0]; jump.appendChild(a);
+    sec[1].forEach(function (sc) {
+      n++; screens[sc[0]] = 1;
+      var c = document.createElement('div'); c.className = 'card';
+      c.setAttribute('data-find', (sc[0] + ' ' + sc[1] + ' ' + sec[0]).toLowerCase());
+      c.innerHTML = '<div class="meta"><span class="num">' + n + '</span><div><div class="name"></div><span class="route"></span></div></div>' +
+        '<div class="phone"><iframe loading="lazy"></iframe></div>' +
+        '<div class="actions"><button type="button">Reload</button><a target="_blank" rel="noopener">Open full size</a></div>';
+      c.querySelector('.name').textContent = sc[1];
+      c.querySelector('.route').textContent = '#/' + sc[0] + (sc[2] ? ' \u00b7 ' + sc[2] : '');
+      var f = c.querySelector('iframe'); f.title = sc[1];
+      var open = c.querySelector('a');
+      var item = { f: f, open: open, route: sc[0], mode: sc[2] };
+      c.querySelector('button').addEventListener('click', function () { load(item); });
+      frames.push(item); cards.push(c); grid.appendChild(c);
+    });
+    main.appendChild(s);
+  });
+  document.getElementById('count').textContent = n + ' cards \u00b7 ' + Object.keys(screens).length + ' screens';
+
+  function load(item) { var u = src(item.route, item.mode); item.open.href = u; item.f.src = 'about:blank'; setTimeout(function () { item.f.src = u; }, 0); }
+  function loadAll() { frames.forEach(load); }
+  function setSize(v) { size = v; document.documentElement.style.setProperty('--s', v); document.getElementById('size').value = v; localStorage.setItem('imgpractice.preview.size', v); }
+  function setData(v) {
+    data = v; localStorage.setItem('imgpractice.preview.data', v);
+    document.querySelectorAll('[data-data]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-data') === v)); });
+    loadAll();
+  }
+
+  document.querySelectorAll('[data-data]').forEach(function (b) { b.addEventListener('click', function () { setData(b.getAttribute('data-data')); }); });
+  document.getElementById('size').addEventListener('input', function (e) { setSize(parseFloat(e.target.value)); });
+  document.getElementById('reloadAll').addEventListener('click', loadAll);
+  document.getElementById('filter').addEventListener('input', function (e) {
+    var q = e.target.value.trim().toLowerCase();
+    cards.forEach(function (c) { c.hidden = q && c.getAttribute('data-find').indexOf(q) < 0; });
+    document.querySelectorAll('section').forEach(function (s) { s.hidden = !s.querySelector('.card:not([hidden])'); });
+  });
+
+  setSize(size);
+  setData(data);
+})();
+</script>
+</body>
+</html>

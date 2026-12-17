@@ -54,7 +54,6 @@
         }
         renderVals() {
           var s = this.s, n = s.putts.length, p = s.putts[s.i], self = this;
-          var chip = function (ok) { return 'flex: 1; height: 44px; border-radius: 999px; cursor: pointer; padding: 0 8px; display: flex; align-items: center; justify-content: center; gap: 6px; font: 800 12px Archivo, sans-serif; white-space: nowrap; box-sizing: border-box; border: 2px solid ' + (ok ? '#0072ce' : '#c83a3a') + '; background: ' + (ok ? '#ffffff' : '#fdeaea') + '; color: ' + (ok ? '#002d5b' : '#8f1f1f'); };
           var tileBase = 'height: 62px; border-radius: 16px; background: #ffffff; border: 2px solid #e4e7ea; box-sizing: border-box; color: #002d5b; font: 800 14px Archivo, sans-serif; display: flex; align-items: center; justify-content: center; text-align: center; line-height: 1.15; cursor: pointer; padding: 0';
           var madeStyle = 'height: 62px; border-radius: 16px; background: #002d5b; border: 2px solid #002d5b; box-sizing: border-box; color: #ffffff; font-family: \'Barlow Condensed\', \'Arial Narrow\', sans-serif; font-weight: 700; font-size: 30px; letter-spacing: 0.04em; text-transform: uppercase; display: flex; align-items: center; justify-content: center; cursor: pointer; padding: 0';
           var order = ['longL', 'long', 'longR', 'left', 'made', 'right', 'shortL', 'short', 'shortR'];
@@ -73,11 +72,8 @@
           return {
             label: 'Putt ' + (s.i + 1) + ' of ' + n, segs: segs(s), navs: navs, tiles: tiles,
             ftText: p.ft + ' ft', slopeText: G.SLOPE_NAME[p.slope], brkText: G.BRK_NAME[p.brk],
-            expText: exp.toFixed(2), makeText: G.makePct(p) + '%', gainText: G.fmt(exp - 1), diagram: diagram(p),
-            speedOk: p.speedOk, lineOk: p.lineOk, speedStyle: chip(p.speedOk), lineStyle: chip(p.lineOk),
-            speedLabel: p.speedOk ? '\u2713 Speed read' : '\u2715 Speed misread', lineLabel: p.lineOk ? '\u2713 Line read' : '\u2715 Line misread',
-            toggleSpeed: function () { p.speedOk = !p.speedOk; self.setState({}); }, toggleLine: function () { p.lineOk = !p.lineOk; self.setState({}); },
-            sgText: t.n ? G.fmt(t.total) : '0.00', sgColor: t.total >= 0 ? '#0072ce' : '#c83a3a', doneText: t.n + ' of ' + n + ' logged',
+            expText: exp.toFixed(2), makeText: G.makePct(p) + '%', gainText: G.fmt(exp - 1), gainColor: G.sgColor(exp - 1), diagram: diagram(p),
+            sgText: t.n ? G.fmt(t.total) : '0.00', sgColor: t.n ? G.sgColor(t.total) : '#002d5b', doneText: t.n + ' of ' + n + ' logged',
             finish: function () { IMG.putting.finish(); }
           };
         }
@@ -104,17 +100,22 @@
         renderVals() {
           var s = this.s, st = this.state, self = this, n = s.putts.length, p = s.putts[s.i], code = s.pending || 'short';
           var ft = LEAVES[st.leave][1], last = s.i === n - 1;
-          var btn = function (on) { return 'height: 58px; border-radius: 16px; cursor: pointer; padding: 0 2px; font: 800 13px Archivo, sans-serif; line-height: 1.15; box-sizing: border-box; border: 2px solid ' + (on ? '#002d5b' : '#e4e7ea') + '; background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b'); };
+          var btn = function (on) { return 'width: 100%; height: 58px; border-radius: 16px; cursor: pointer; padding: 0 2px; font: 800 15px Archivo, sans-serif; line-height: 1.15; box-sizing: border-box; border: 2px solid ' + (on ? '#002d5b' : '#e4e7ea') + '; background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b'); };
+          // Tap in is a button; every longer putt comes from the dropdown next to it
+          var tapIn = st.leave === 0, sel = btn(!tapIn).replace('cursor: pointer; padding: 0 2px', 'cursor: pointer; padding: 0 40px 0 16px; text-align: left; appearance: none; -webkit-appearance: none');
           var big = function (on) { return 'height: 56px; border-radius: 999px; cursor: pointer; font: 800 16px Archivo, sans-serif; border: 2px solid #002d5b; background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b'); };
           var putts = st.holed ? 2 : 3, exp = G.expected(p), sg = exp - putts;
           return {
             label: 'Putt ' + (s.i + 1) + ' of ' + n, segs: segs(s),
             firstLabel: p.ft + ' ft \u00b7 ' + G.SLOPE_NAME[p.slope] + ' \u00b7 ' + G.BRK_SHORT[p.brk],
             leaveSvg: leaveSvg(code, ft), resultText: 'Missed, ' + (MISS[code] || '').toLowerCase(),
-            leaves: LEAVES.map(function (l, i) { return { label: l[0], on: st.leave === i, style: btn(st.leave === i), pick: function () { self.setState({ leave: i }); } }; }),
+            tapIn: tapIn, tapInStyle: btn(tapIn), pickTapIn: function () { self.setState({ leave: 0 }); },
+            leaveVal: tapIn ? '' : String(st.leave), leaveSelStyle: sel, chevColor: tapIn ? '#002d5b' : '#ffffff',
+            leaveOpts: LEAVES.slice(1).map(function (l, i) { return { value: String(i + 1), label: l[0] }; }),
+            setLeave: function (e) { var v = Number(e.target.value); if (v > 0) self.setState({ leave: v }); },
             holed: st.holed, missed: !st.holed, holedStyle: big(st.holed), missedStyle: big(!st.holed),
             pickHoled: function () { self.setState({ holed: true }); }, pickMissed: function () { self.setState({ holed: false }); },
-            puttsN: String(putts), expText: exp.toFixed(2), sgText: G.fmt(sg), sgColor: sg >= 0 ? '#0072ce' : '#c83a3a',
+            puttsN: String(putts), expText: exp.toFixed(2), sgText: G.fmt(sg), sgColor: G.sgColor(sg),
             nextHref: last ? 'PuttResultsV2.dc.html' : 'ProperPutt.dc.html', nextText: last ? 'See results' : 'Next putt',
             commit: function () {
               p.putts = putts; p.first = code; p.leave = ft; s.pending = null;
@@ -132,7 +133,7 @@
     var max = 0.5; groups.forEach(function (x) { if (x.n) max = Math.max(max, Math.abs(x.sg)); });
     return groups.filter(function (x) { return x.n; }).map(function (x) {
       var w = Math.min(50, Math.abs(x.sg) / max * 50), good = x.sg >= 0;
-      return { name: x.name, value: G.fmt(x.sg), color: good ? '#0072ce' : '#c83a3a', fill: 'position: absolute; top: 2px; bottom: 2px; border-radius: 3px; background: ' + (good ? '#0072ce' : '#c83a3a') + '; width: ' + w.toFixed(1) + '%; ' + (good ? 'left: 50%' : 'right: 50%') };
+      return { name: x.name, value: G.fmt(x.sg), color: good ? G.SG_GOOD : G.SG_BAD, fill: 'position: absolute; top: 2px; bottom: 2px; border-radius: 3px; background: ' + (good ? G.SG_GOOD : G.SG_BAD) + '; width: ' + w.toFixed(1) + '%; ' + (good ? 'left: 50%' : 'right: 50%') };
     });
   }
   IMG.screen('PuttResultsV2', {
@@ -141,33 +142,25 @@
       return class extends DC {
         renderVals() {
           var list = S.data.putting, cur = list[list.length - 1];
-          if (!cur) return { noData: true, hasData: false, kicker: 'Putting', tiles: [], distRows: [], slopeRows: [], hasCompare: false };
-          var P = cur.putts, n = P.length, tot = G.sumSG(P), taken = 0, expTotal = 0, made = 0, expMade = 0, three = 0, spd = 0, line = 0;
-          P.forEach(function (p) { taken += p.putts; expTotal += G.expected(p); if (p.putts === 1) made++; expMade += G.makePct(p) / 100; if (p.putts >= 3) three++; if (p.speedOk === false) spd++; if (p.lineOk === false) line++; });
+          if (!cur) return { noData: true, hasData: false, kicker: 'Putting', tiles: [], distRows: [], slopeRows: [], brkRows: [], hasCompare: false };
+          var P = cur.putts, n = P.length, tot = G.sumSG(P), taken = 0, expTotal = 0, made = 0, expMade = 0, three = 0;
+          P.forEach(function (p) { taken += p.putts; expTotal += G.expected(p); if (p.putts === 1) made++; expMade += G.makePct(p) / 100; if (p.putts >= 3) three++; });
           var proper = cur.kind === 'proper';
           var tiles = [
             { name: 'First putt made', value: made + ' of ' + n, color: '#002d5b', sub: expMade.toFixed(1) + ' expected' },
             { name: 'Three-putts', value: String(three), color: three ? '#c83a3a' : '#002d5b', sub: 'of ' + n + ' putts' }
           ];
-          if (proper) tiles.push({ name: 'Speed misreads', value: String(spd), color: spd ? '#c83a3a' : '#002d5b', sub: 'of ' + n + ' putts' }, { name: 'Line misreads', value: String(line), color: line ? '#c83a3a' : '#002d5b', sub: 'of ' + n + ' putts' });
-          else tiles.push({ name: 'Putts taken', value: String(taken), color: '#002d5b', sub: expTotal.toFixed(1) + ' expected' }, { name: 'Average per putt', value: (taken / n).toFixed(1), color: '#002d5b', sub: 'strokes' });
-          var dist = BUCKETS.map(function (b) { var sg = 0, c = 0; P.forEach(function (p) { if (p.ft >= b[1] && p.ft <= b[2]) { sg += G.expected(p) - p.putts; c++; } }); return { name: b[0], sg: sg, n: c }; });
-          var slopes = ['up', 'flat', 'down'].map(function (k) { var sg = 0, c = 0; P.forEach(function (p) { if (p.slope === k) { sg += G.expected(p) - p.putts; c++; } }); return { name: G.SLOPE_NAME[k], sg: sg, n: c, key: k }; });
-          var worst = null;
-          dist.concat(slopes).forEach(function (x) { if (x.n && (!worst || x.sg < worst.sg)) worst = x; });
-          var title, text;
-          if (worst && worst.sg < -0.05) {
-            var isSlope = !!worst.key;
-            title = isSlope ? worst.name + ' putts' : 'Putts from ' + worst.name;
-            text = (isSlope ? worst.name + ' putts' : 'Putts from ' + worst.name) + ' cost you ' + Math.abs(worst.sg).toFixed(2) + ' strokes across ' + worst.n + (worst.n === 1 ? ' putt.' : ' putts.') + (spd > line && spd > 0 ? ' Most of your misreads were speed, so next time pick a speed before you pick a line.' : ' Try ten of them next time and only think about pace.');
-          } else { title = 'Keep it going'; text = 'No part of your putting lost strokes this time. Next time try a longer distance range and see where it breaks down.'; }
+          var group = function (name, test) { var sg = 0, c = 0; P.forEach(function (p) { if (test(p)) { sg += G.expected(p) - p.putts; c++; } }); return { name: name, sg: sg, n: c }; };
+          var dist = BUCKETS.map(function (b) { return group(b[0], function (p) { return p.ft >= b[1] && p.ft <= b[2]; }); });
+          var slopes = ['up', 'flat', 'down'].map(function (k) { return group(G.SLOPE_NAME[k], function (p) { return p.slope === k; }); });
+          var breaks = ['ltr', 'rtl', 'str'].map(function (k) { return group(G.BRK_NAME[k], function (p) { return p.brk === k; }); });
           var prev = list.length > 1 ? G.sumSG(list[list.length - 2].putts).total : null, best = -1e9;
           list.forEach(function (s) { best = Math.max(best, G.sumSG(s.putts).total); });
           return {
-            hasData: true, noData: false, kicker: (proper ? 'Proper' : 'Quick') + ' session \u00b7 ' + n + (n === 1 ? ' putt' : ' putts'),
+            hasData: true, noData: false, kicker: (proper ? 'Detailed' : 'Quick') + ' session \u00b7 ' + n + (n === 1 ? ' putt' : ' putts'),
             sgText: G.fmt(tot.total), subText: taken + ' putts taken \u00b7 ' + expTotal.toFixed(1) + ' expected',
             hasCompare: prev !== null, lastText: prev === null ? '' : G.fmt(prev), bestText: G.fmt(best),
-            tiles: tiles, distRows: bars(dist), slopeRows: bars(slopes), insightTitle: title, insightText: text
+            tiles: tiles, distRows: bars(dist), slopeRows: bars(slopes), brkRows: bars(breaks)
           };
         }
       };

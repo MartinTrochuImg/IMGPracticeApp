@@ -45,7 +45,7 @@
   }
   /* a random spot (any of the allowed lies) between minD and maxD of the flag */
   function randomSpot(zone, flagIdx, lieNames, minD, maxD, rng) {
-    var o = marker(zone, flagIdx), codes = lieNames.map(function (n) { return LIE_CODE[n] || n; });
+    var o = typeof flagIdx === 'object' ? flagIdx : marker(zone, flagIdx), codes = lieNames.map(function (n) { return LIE_CODE[n] || n; });
     for (var i = 0; i < 600; i++) {
       var d = minD + rnd(rng) * (maxD - minD), deg = rnd(rng) * 360, p = at(zone, o, d, deg);
       for (var c = 0; c < codes.length; c++) if (solid(zone, p.x, p.y, codes[c])) return { x: Math.round(p.x), y: Math.round(p.y), lie: LIE_NAME[codes[c]], dist: Math.round(dist(zone, o, p) * 10) / 10, flag: flagIdx };
@@ -55,7 +55,7 @@
   /* putting: a ball spot on the surface */
   function onSurface(zone, x, y) { return lieAt(zone, x, y) === 'p' && lieAt(zone, x + 10, y) === 'p' && lieAt(zone, x - 10, y) === 'p' && lieAt(zone, x, y + 10) === 'p' && lieAt(zone, x, y - 10) === 'p'; }
   function puttSpot(zone, holeIdx, ft, angle0) {
-    var o = marker(zone, holeIdx);
+    var o = typeof holeIdx === 'object' ? holeIdx : marker(zone, holeIdx); // a marker number, or a hole the player placed
     for (var k = 0; k < 24; k++) {
       var deg = angle0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 15, p = at(zone, o, ft, deg);
       if (onSurface(zone, p.x, p.y)) return { x: Math.round(p.x), y: Math.round(p.y), ft: ft, hole: holeIdx };
@@ -63,7 +63,7 @@
     return null;
   }
   function randomPutt(zone, holeIdx, minFt, maxFt, rng) {
-    var o = marker(zone, holeIdx);
+    var o = typeof holeIdx === 'object' ? holeIdx : marker(zone, holeIdx);
     for (var i = 0; i < 600; i++) {
       var ft = minFt + rnd(rng) * (maxFt - minFt), p = at(zone, o, ft, rnd(rng) * 360);
       if (onSurface(zone, p.x, p.y)) return { x: Math.round(p.x), y: Math.round(p.y), ft: Math.round(ft), hole: holeIdx };

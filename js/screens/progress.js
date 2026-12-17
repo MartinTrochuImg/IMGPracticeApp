@@ -8,7 +8,7 @@
     var max = 0.5; rows.forEach(function (r) { if (r.n) max = Math.max(max, Math.abs(r.sg)); });
     return rows.filter(function (r) { return r.n; }).map(function (r) {
       var good = r.sg >= 0, w = Math.min(50, Math.abs(r.sg) / max * 50);
-      return { name: r.name, txt: G.fmt(r.sg), color: good ? '#0072ce' : '#c83a3a', mid: MID, fill: 'position: absolute; top: 2px; bottom: 2px; border-radius: 3px; background: ' + (good ? '#0072ce' : '#c83a3a') + '; width: ' + w.toFixed(1) + '%; ' + (good ? 'left: 50%' : 'right: 50%') };
+      return { name: r.name, txt: G.fmt(r.sg), color: good ? G.SG_GOOD : '#c83a3a', mid: MID, fill: 'position: absolute; top: 2px; bottom: 2px; border-radius: 3px; background: ' + (good ? G.SG_GOOD : '#c83a3a') + '; width: ' + w.toFixed(1) + '%; ' + (good ? 'left: 50%' : 'right: 50%') };
     });
   }
   function shareBars(rows) { // rows: {name, n, of}
@@ -24,7 +24,7 @@
     if (P.length) {
       var tot = 0; sessions.forEach(function (s) { tot += G.sumSG(s.putts).total; });
       var short = P.filter(function (p) { return p.ft <= 6; }), made6 = short.filter(function (p) { return p.putts === 1; }).length, three = P.filter(function (p) { return p.putts >= 3; }).length;
-      out.push(sec('Putting so far', { tiles: [tile('Sessions', String(sessions.length), P.length + ' putts logged'), tile('Gained per session', G.fmt(tot / sessions.length), 'vs Scratch', tot >= 0 ? '#0072ce' : '#c83a3a'), tile('Made inside 6 ft', short.length ? pct(made6, short.length) + '%' : '\u2013', short.length ? made6 + ' of ' + short.length : 'no putts yet'), tile('Three-putts', String(three), 'of ' + P.length + ' putts', three ? '#c83a3a' : '#002d5b')] }));
+      out.push(sec('Putting so far', { tiles: [tile('Sessions', String(sessions.length), P.length + ' putts logged'), tile('Gained per session', G.fmt(tot / sessions.length), 'vs Scratch', tot >= 0 ? G.SG_GOOD : '#c83a3a'), tile('Made inside 6 ft', short.length ? pct(made6, short.length) + '%' : '\u2013', short.length ? made6 + ' of ' + short.length : 'no putts yet'), tile('Three-putts', String(three), 'of ' + P.length + ' putts', three ? '#c83a3a' : '#002d5b')] }));
       out.push(sec('Strokes gained, recent sessions', { bars: sgBars(sessions.slice(-6).map(function (s) { return { name: G.dateLabel(s.ts) + (s.kind === 'proper' ? ' \u00b7 P' : ' \u00b7 Q'), sg: G.sumSG(s.putts).total, n: 1 }; })), note: 'P is a detailed session, Q is a quick card.' }));
       out.push(sec('Strokes gained by distance', { bars: sgBars(BUCKETS.map(function (b) { var sg = 0, n = 0; P.forEach(function (p) { if (p.ft >= b[1] && p.ft <= b[2]) { sg += G.expected(p) - p.putts; n++; } }); return { name: b[0], sg: sg, n: n }; })) }));
       var miss = P.filter(function (p) { return p.first && p.first !== 'made'; });
@@ -32,8 +32,6 @@
         var has = function (p, w) { return p.first.toLowerCase().indexOf(w) > -1; };
         out.push(sec('Where your first-putt misses finish', { bars: shareBars([{ name: 'Short', n: miss.filter(function (p) { return has(p, 'short'); }).length, of: miss.length }, { name: 'Long', n: miss.filter(function (p) { return has(p, 'long'); }).length, of: miss.length }, { name: 'Left', n: miss.filter(function (p) { return /left|l$/i.test(p.first) && p.first !== 'right'; }).length, of: miss.length }, { name: 'Right', n: miss.filter(function (p) { return /right|r$/i.test(p.first) && p.first !== 'left'; }).length, of: miss.length }]), note: 'Out of ' + miss.length + ' missed first putts.' }));
       }
-      var pr = P.filter(function (p) { return p.speedOk !== undefined && p.first; });
-      if (pr.length) out.push(sec('Reading the green', { tiles: [tile('Speed misreads', pct(pr.filter(function (p) { return p.speedOk === false; }).length, pr.length) + '%', 'of ' + pr.length + ' putts'), tile('Line misreads', pct(pr.filter(function (p) { return p.lineOk === false; }).length, pr.length) + '%', 'of ' + pr.length + ' putts')] }));
     }
     var lag = []; S.data.lag.forEach(function (s) { s.putts.forEach(function (p) { lag.push(p); }); });
     if (lag.length) {
@@ -64,7 +62,7 @@
   }
   function iq() {
     var out = [], A = S.data.iq, tiles = [];
-    [['mcq', 'Multiple choice'], ['rules', 'Rules of golf'], ['coach', 'Coach\u2019s questions']].forEach(function (q) { var b = IMG.iq.best(q[0]), n = IMG.iq.attempts(q[0]).length; if (b) tiles.push(tile(q[1], b.score + '/' + b.n, 'best \u00b7 ' + n + (n === 1 ? ' try' : ' tries'))); });
+    [['mcq', 'Course management'], ['rules', 'Rules of golf']].forEach(function (q) { var b = IMG.iq.best(q[0]), n = IMG.iq.attempts(q[0]).length; if (b) tiles.push(tile(q[1], IMG.iq.grade(b.score, b.n), 'best \u00b7 ' + n + (n === 1 ? ' try' : ' tries'))); });
     var game = S.data.game; if (game.length) { var bestG = Math.min.apply(null, game.map(function (r) { return r.strokes; })); tiles.push(tile('Hole 10', IMG.game.label(bestG), 'best of ' + game.length + (game.length === 1 ? ' round' : ' rounds'))); }
     if (tiles.length) out.push(sec('Best results', { tiles: tiles }));
     if (A.length) {

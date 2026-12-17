@@ -17,20 +17,19 @@
     if (a.key === 'iq') return r.score + ' of ' + r.n + ' right';
     return IMG.game.chip() + ' on hole 10';
   }
-  function plural(n, w) { return n === 0 ? 'None yet. Tap to build' : n + ' ' + w + (n === 1 ? '' : 's'); }
   IMG.screen('Main', {
     template: IMG.tpl.Main,
     logic: function (DC) {
       return class extends DC {
         renderVals() {
           var self = this, d = S.data, name = d.name, a = latest(), coach = d.mode === 'coach';
-          var seg = function (on) { return 'height: 44px; border: 0; border-radius: 999px; cursor: pointer; font: 800 14px Archivo, sans-serif; background: ' + (on ? '#002d5b' : 'transparent') + '; color: ' + (on ? '#ffffff' : '#5a6b78'); };
           return {
             hello: name ? 'Hi ' + name : 'Hi there', initial: name ? name.charAt(0).toUpperCase() : '?',
             sub: coach ? 'Coach view' : 'What are you working on?', isPlayer: !coach, isCoach: coach,
-            modes: [{ label: 'Player', on: !coach, style: seg(!coach), pick: function () { S.set('mode', 'player'); self.setState({}); } }, { label: 'Coach', on: coach, style: seg(coach), pick: function () { S.set('mode', 'coach'); self.setState({}); } }],
+            // the top button opens coach view, and in coach view takes you back (a coach password comes later)
+            switchLabel: coach ? 'Player' : 'Coach', switchAria: coach ? 'Back to player view' : 'Open coach view',
+            switchMode: function () { S.set('mode', coach ? 'player' : 'coach'); self.setState({}); },
             rename: function () { if (IMG.askName) IMG.askName(); },
-            drillsSub: plural(d.drills.length, 'drill'), coursesSub: plural(d.courses.length, 'course'), questionsSub: plural(d.questions.length, 'question'),
             actHref: a ? a.href : 'PuttSetupV2.dc.html', actKicker: a ? 'Last session \u00b7 ' + a.name + ' \u00b7 ' + G.dateLabel(a.ts) : 'Your first session', actTitle: a ? summary(a) : 'Start with a few putts'
           };
         }

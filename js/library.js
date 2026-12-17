@@ -45,22 +45,36 @@
   function builtinCourse(type, zid) {
     var zone = Z.get(zid), lies = type === 'test' ? ['Fringe', 'Rough', 'Bunker', 'Fairway'] : ['Fringe', 'Rough', 'Bunker', 'Rough', 'Fairway', 'Fringe'];
     var targets = type === 'test' ? [12, 15, 15, 16] : [12, 15, 16, 14, 18, 13], flags = [], shots = [];
-    for (var i = 0; i < 4; i++) { var m = Z.marker(zone, i); flags.push({ x: m.x, y: m.y }); }
+    for (var i = 0; i < 4; i++) { var m = Z.marker(zone, i); flags.push({ x: m.x, y: m.y, zone: zid }); }
     lies.forEach(function (lie, i) {
       var sp = station(zone, lie, targets[i], i) || Z.randomSpot(zone, i % 4, [lie], 6, 24) || Z.randomSpot(zone, i % 4, LIES, 6, 24);
       shots.push({ flag: sp.flag, yds: Math.round(sp.dist), deg: degOf(flags[sp.flag], sp) });
     });
     return { id: 'builtin', builtin: true, name: type === 'test' ? 'Built-in test' : 'Built-in course', type: type, zone: zid, flags: flags, shots: shots };
   }
-  function courses(type, zid) { return [builtinCourse(type, zid)].concat(S.data.courses.filter(function (c) { return c.type === type && c.zone === zid; })); }
+  /* a course can go back and forth between zones 8 and 9: every flag knows its zone
+     (older courses have one zone for the whole course, so a flag without one uses the course's) */
+  function flagZone(course, f) { return Number(f && f.zone) || course.zone; }
+  function courseZones(course) { var z = []; course.flags.forEach(function (f) { var k = flagZone(course, f); if (z.indexOf(k) < 0) z.push(k); }); return z.length ? z.sort() : [course.zone]; }
+  function usesZone(course, zid) { return courseZones(course).indexOf(zid) > -1; }
+  function courses(type, zid) { return [builtinCourse(type, zid)].concat(S.data.courses.filter(function (c) { return c.type === type && usesZone(c, zid); })); }
   var CODE_LIE = { f: 'Fringe', a: 'Fairway', r: 'Rough', b: 'Bunker' };
   function shotLie(zone, p) { return CODE_LIE[Z.lieAt(zone, p.x, p.y)] || null; }
   function courseShots(course) {
-    var zone = Z.get(course.zone);
     return course.shots.map(function (sh) {
-      var f = course.flags[sh.flag], p = Z.at(zone, f, sh.yds, sh.deg);
-      return { lie: shotLie(zone, p) || 'Rough', yds: sh.yds, flag: sh.flag, bx: Math.round(p.x), by: Math.round(p.y) };
+      var f = course.flags[sh.flag], zone = Z.get(flagZone(course, f)), p = Z.at(zone, f, sh.yds, sh.deg);
+      return { lie: shotLie(zone, p) || 'Rough', yds: sh.yds, flag: sh.flag, zone: zone.id, bx: Math.round(p.x), by: Math.round(p.y) };
     });
+  }
+  /* the course's flags, each with its zone written in */
+  function courseFlags(course) { return course.flags.map(function (f) { return { x: f.x, y: f.y, zone: flagZone(course, f) }; }); }
+
+  /* today's holes and flags: placed by the player on a zone, kept for the day, asked again the next day */
+  function today() { var d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); }
+  function todayHoles(zid) {
+    var all = S.data.todayHoles || (S.data.todayHoles = {}), t = all[zid];
+    if (!t || t.day !== today()) t = all[zid] = { day: today(), holes: [] };
+    return t.holes;
   }
 
   /* ---------- sharing: a short code, or a file ---------- */
@@ -77,8 +91,11 @@
     return { id: uid(), name: str(d.name, 40) || 'Imported drill', zone: z, holes: holes, balls: balls, imported: true };
   }
   function cleanCourse(c) {
-    var z = Number(c.zone); if (Z.chipping.indexOf(z) < 0) return null; var zone = Z.get(z);
-    var flags = (Array.isArray(c.flags) ? c.flags : []).slice(0, 10).map(function (f) { return { x: Math.round(num(f.x, 0, zone.w, 0)), y: Math.round(num(f.y, 0, zone.h, 0)) }; });
+    var z = Number(c.zone); if (Z.chipping.indexOf(z) < 0) return null;
+    var flags = (Array.isArray(c.flags) ? c.flags : []).slice(0, 10).map(function (f) {
+      var fz = Z.chipping.indexOf(Number(f.zone)) > -1 ? Number(f.zone) : z, zone = Z.get(fz);
+      return { x: Math.round(num(f.x, 0, zone.w, 0)), y: Math.round(num(f.y, 0, zone.h, 0)), zone: fz };
+    });
     var shots = (Array.isArray(c.shots) ? c.shots : []).slice(0, 30).map(function (s) { return { flag: Math.round(num(s.flag, 0, 99, 0)), yds: Math.round(num(s.yds, 1, 80, 10)), deg: Math.round(num(s.deg, -360, 360, 0)) }; }).filter(function (s) { return s.flag < flags.length; });
     if (!flags.length || !shots.length) return null;
     return { id: uid(), name: str(c.name, 40) || 'Imported course', type: c.type === 'updown' ? 'updown' : 'test', zone: z, flags: flags, shots: shots, imported: true };
@@ -86,7 +103,7 @@
   function cleanQuestion(q) {
     var opts = (Array.isArray(q.opts) ? q.opts : []).slice(0, 4).map(function (o) { return str(o, 120); });
     if (opts.length !== 4 || opts.some(function (o) { return !o; }) || !str(q.q, 300)) return null;
-    return { id: uid(), q: str(q.q, 300), opts: opts, ans: Math.round(num(q.ans, 0, 3, 0)), why: str(q.why, 300), topic: str(q.topic, 40) || 'Coach questions', imported: true };
+    return { id: uid(), q: str(q.q, 300), opts: opts, ans: Math.round(num(q.ans, 0, 3, 0)), why: str(q.why, 300), topic: str(q.topic, 40) || 'Coach questions', quiz: q.quiz === 'rules' ? 'rules' : 'mcq', imported: true };
   }
   function decode(text) {
     var t = String(text || '').trim().replace(/\s+/g, '');
@@ -108,10 +125,13 @@
     else if (kind === 'drill') b.drills = [item]; else if (kind === 'course') b.courses = [item]; else if (kind === 'question') b.questions = [item];
     return b;
   }
-  function clean(o) { var c = clone(o); delete c.id; delete c.imported; delete c.builtin; return c; }
+  /* pictures stay on this device: they are too big for a share code */
+  function clean(o) { var c = clone(o); delete c.id; delete c.imported; delete c.builtin; delete c.img; return c; }
 
-  IMG.lib = { uid: uid, clone: clone, degOf: degOf, builtinDrill: builtinDrill, drills: drills, drillPutts: drillPutts, ballPos: ballPos, builtinCourse: builtinCourse, courses: courses, courseShots: courseShots, shotLie: shotLie,
+  IMG.lib = { uid: uid, clone: clone, degOf: degOf, builtinDrill: builtinDrill, drills: drills, drillPutts: drillPutts, ballPos: ballPos, builtinCourse: builtinCourse, courses: courses, courseShots: courseShots, courseFlags: courseFlags, shotLie: shotLie,
+    flagZone: flagZone, courseZones: courseZones, usesZone: usesZone, todayHoles: todayHoles,
     encode: encode, decode: decode, importPayload: importPayload, bundle: bundle, clean: clean,
     shareCode: function (kind, item) { var b = bundle(kind, item); ['drills', 'courses', 'questions'].forEach(function (k) { b[k] = b[k].map(clean); }); return encode(b); },
-    customQuestions: function () { return S.data.questions.map(function (q) { return { type: 'text', q: q.q, opts: q.opts.slice(), ans: q.ans, why: q.why, img: '', topic: q.topic || 'Coach questions' }; }); } };
+    /* a test's questions: the built-in ones, then the coach's for that test (mcq is Course management) */
+    quizQuestions: function (quiz) { return (IMG.quizdata[quiz] || []).concat(S.data.questions.filter(function (q) { return (q.quiz || 'mcq') === quiz; }).map(function (q) { return { q: q.q, opts: q.opts.slice(), ans: q.ans, why: q.why, img: q.img || '', topic: q.topic || 'Coach questions' }; })); } };
 })(window);

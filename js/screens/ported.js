@@ -75,7 +75,7 @@ class Component extends DCLogic {
       if (r.putts) {
         const v = this.expected(r) - r.putts;
         total += v; logged++;
-        sg = this.fmt(v); col = v >= 0 ? '#0072ce' : '#c83a3a';
+        sg = this.fmt(v); col = IMG.golf.sgColor(v);
       }
       const set = (n) => () => this.update(i, { putts: r.putts === n ? null : n });
       return {
@@ -98,7 +98,7 @@ class Component extends DCLogic {
     return {
       rows, logged,
       total: logged ? this.fmt(total) : '0.00',
-      totalColor: total >= 0 ? '#0072ce' : '#c83a3a',
+      totalColor: logged ? IMG.golf.sgColor(total) : '#002d5b',
       isEditing: e !== null,
       closeSheet: () => this.setState({ edit: null }),
       finish: () => IMG.putting.finish(), switchProper: () => IMG.putting.begin('proper'),
@@ -148,7 +148,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     const s = this.state;
-    const Q = IMG.quizdata.mcq;
+    const Q = this.Q || (this.Q = IMG.lib.quizQuestions('mcq'));
     const n = Q.length, q = Q[s.i];
     const letters = ['A', 'B', 'C', 'D'];
     const answered = s.picked !== null;
@@ -171,14 +171,12 @@ class Component extends DCLogic {
     });
     const segs = Q.map((x, k) => ({ style: 'height: 6px; border-radius: 999px; background: ' + (k < s.i ? '#0072ce' : (k === s.i ? '#002d5b' : '#d5dbe0')) }));
     const last = s.i === n - 1;
-    const typeText = q.type === 'video' ? 'Video' : (q.type === 'photo' ? 'Photo' : 'Question');
     const got = s.picked === q.ans;
     return {
       label: 'Question ' + (s.i + 1) + ' of ' + n,
-      typeText, scoreText: 'Score ' + s.right,
+      scoreText: 'Score ' + s.right, segGrid: 'margin: 12px 16px 0; display: grid; grid-template-columns: repeat(' + n + ', minmax(0, 1fr)); gap: ' + (n > 14 ? 3 : 4) + 'px',
       segs, opts, q: q.q,
-      hasMedia: q.img !== '', media: q.img,
-      playStyle: 'position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 56px; border-radius: 999px; border: 0; background: #ffffff; box-shadow: 0 4px 14px rgba(16, 33, 47, 0.35); align-items: center; justify-content: center; cursor: pointer; display: ' + (q.type === 'video' ? 'flex' : 'none'),
+      hasMedia: !!q.img, media: q.img || '',
       answered,
       verdict: got ? 'Correct' : 'Not quite',
       verdictColor: got ? '#004a8f' : '#8f1f1f',
@@ -198,7 +196,7 @@ class Component extends DCLogic {
   }
   renderVals() {
     const s = this.state;
-    const Q = IMG.quizdata.rules;
+    const Q = this.Q || (this.Q = IMG.lib.quizQuestions('rules'));
     const n = Q.length, q = Q[s.i];
     const letters = ['A', 'B', 'C', 'D'];
     const answered = s.picked !== null;
@@ -221,14 +219,12 @@ class Component extends DCLogic {
     });
     const segs = Q.map((x, k) => ({ style: 'height: 6px; border-radius: 999px; background: ' + (k < s.i ? '#0072ce' : (k === s.i ? '#002d5b' : '#d5dbe0')) }));
     const last = s.i === n - 1;
-    const typeText = q.type === 'video' ? 'Video' : (q.type === 'photo' ? 'Photo' : 'Question');
     const got = s.picked === q.ans;
     return {
       label: 'Question ' + (s.i + 1) + ' of ' + n,
-      typeText, scoreText: 'Score ' + s.right,
+      scoreText: 'Score ' + s.right, segGrid: 'margin: 12px 16px 0; display: grid; grid-template-columns: repeat(' + n + ', minmax(0, 1fr)); gap: ' + (n > 14 ? 3 : 4) + 'px',
       segs, opts, q: q.q,
-      hasMedia: q.img !== '', media: q.img,
-      playStyle: 'position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 56px; border-radius: 999px; border: 0; background: #ffffff; box-shadow: 0 4px 14px rgba(16, 33, 47, 0.35); align-items: center; justify-content: center; cursor: pointer; display: ' + (q.type === 'video' ? 'flex' : 'none'),
+      hasMedia: !!q.img, media: q.img || '',
       answered,
       verdict: got ? 'Correct' : 'Not quite',
       verdictColor: got ? '#004a8f' : '#8f1f1f',
@@ -256,8 +252,7 @@ class Component extends DCLogic {
     const a = s.mode === 'test', b = s.mode === 'rand', c = s.mode === 'ud';
     return {
       mcqBest: IMG.iq.bestText('mcq'), rulesBest: IMG.iq.bestText('rules'), gameChip: IMG.game.chip(),
-      hasCoachQ: IMG.store.data.questions.length > 0, coachQText: IMG.store.data.questions.length + (IMG.store.data.questions.length === 1 ? ' question' : ' questions') + ' \u00b7 ' + IMG.iq.bestText('coach'),
-      isCoachQ: s.mode === 'cq', coachCard: card(s.mode === 'cq'), coachTile: tile(s.mode === 'cq'), coachRing: ring(s.mode === 'cq'), coachChip: chip(s.mode === 'cq'), coachCheck: check(s.mode === 'cq'), pickCoachQ: () => this.setState({ mode: 'cq' }),
+      mcqCount: IMG.lib.quizQuestions('mcq').length + ' questions', rulesCount: IMG.lib.quizQuestions('rules').length + ' questions',
       isTest: a, isRand: b, isUd: c,
       testCard: card(a), randCard: card(b), udCard: card(c),
       testTile: tile(a), randTile: tile(b), udTile: tile(c),
@@ -265,404 +260,6 @@ class Component extends DCLogic {
       testChip: chip(a), randChip: chip(b), udChip: chip(c),
       testCheck: check(a), randCheck: check(b), udCheck: check(c),
       pickTest: () => this.setState({ mode: 'test' }), pickRand: () => this.setState({ mode: 'rand' }), pickUd: () => this.setState({ mode: 'ud' })
-    };
-  }
-}
-return Component;
-} });
-IMG.screen("GameIntro", { template: IMG.tpl.GameIntro, logic: function (DCLogic, IMG) {
-class Component extends DCLogic {
-  renderVals() {
-    return { lastScore: IMG.game.lastText() };
-  }
-}
-return Component;
-} });
-IMG.screen("GameTee", { template: IMG.tpl.GameTee, logic: function (DCLogic, IMG) {
-class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    const C = this.CFG();
-    this.state = { club: C.defClub, shape: 0, wdir: 6, wstr: 1, X: { x: C.defX[0], y: C.defX[1] }, shot: null };
-    this.drag = false;
-  }
-  CFG() { return {"S": 2.0968, "Y0": 72, "ball": [0, 0], "xr": [-85, 85], "yr": [112, 345], "defX": [0, 238], "defClub": 0, "clubs": [{"n": "Driver", "lat": 0.068, "dep": 0.042}, {"n": "3 wood", "lat": 0.062, "dep": 0.04}, {"n": "5 wood", "lat": 0.058, "dep": 0.038}, {"n": "Hybrid", "lat": 0.054, "dep": 0.036}, {"n": "4 iron", "lat": 0.052, "dep": 0.034}, {"n": "6 iron", "lat": 0.05, "dep": 0.032}]}; }
-
-  H() { return {"fairway": [[-7, 12], [-9, 60], [-12, 120], [-14, 180], [-14, 240], [-16, 300], [-20, 340], [-27, 372], [-28, 386], [-10, 392], [-8, 372], [2, 334], [14, 292], [20, 242], [24, 192], [22, 142], [14, 92], [8, 52], [6, 12]], "green": {"x": -22, "y": 394, "rx": 13, "ry": 17}, "fringe": {"x": -22, "y": 394, "rx": 16.5, "ry": 20.5}, "pond": {"x": -50, "y": 420, "rx": 18, "ry": 22}, "bunkers": [{"x": -10, "y": 153, "rx": 6, "ry": 8}, {"x": 19, "y": 200, "rx": 4.5, "ry": 5.5}, {"x": 21, "y": 186, "rx": 4, "ry": 5}, {"x": -18, "y": 305, "rx": 5, "ry": 7}, {"x": -31, "y": 380, "rx": 6.5, "ry": 5}], "trees": [[34, 130], [40, 172], [47, 216], [43, 262], [38, 302], [33, 340], [26, 374], [-8, 410], [6, 404], [-4, 424], [40, 100], [52, 180], [55, 240], [50, 300]], "pin": [-27, 401], "oob_x": -28, "oob_to": 365}; }
-  g() { let u = 0, v = 0; while (u === 0) u = Math.random(); while (v === 0) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-  inE(x, y, e) { const a = (x - e.x) / e.rx, b = (y - e.y) / e.ry; return a * a + b * b <= 1; }
-  inP(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c; } return c; }
-  cls(x, y) {
-    const H = this.H();
-    if (x < H.oob_x && y < H.oob_to) return 'oob';
-    if (this.inE(x, y, H.pond)) return 'water';
-    for (const b of H.bunkers) if (this.inE(x, y, b)) return 'bunker';
-    if (this.inE(x, y, H.green)) return 'green';
-    for (const t of H.trees) if (Math.hypot(x - t[0], y - t[1]) < 5) return 'trees';
-    if (this.inE(x, y, H.fringe)) return 'fringe';
-    if (this.inP(x, y, H.fairway)) return 'fairway';
-    return 'rough';
-  }
-  pct(counts, n, names) { return Object.keys(names).filter((k) => counts[k] && Math.round(100 * counts[k] / n) >= 1).map((k) => Math.round(100 * counts[k] / n) + '% ' + names[k]).join(' \u00b7 '); }
-
-  finish(k, x, y) {
-    const H = this.H(), PIN = H.pin, G = H.green, r = Math.random();
-    const dG = Math.hypot(x - G.x, y - G.y);
-    if (k === 'oob') return { total: 6, text: 'Out of bounds, stroke and distance' };
-    if (k === 'green') { const ft = Math.hypot(x - PIN[0], y - PIN[1]) * 3; const pu = this.putts(ft); return { total: 2 + pu, text: 'On the green, ' + Math.round(ft) + ' ft, ' + pu + (pu === 1 ? ' putt' : ' putts') }; }
-    if (dG >= 32 && k !== 'water') {
-      const pg = { fairway: 0.72, fringe: 0.72, rough: 0.5, bunker: 0.4, trees: 0.25 }[k] || 0.4;
-      if (r < pg) { const ft = 20 + Math.random() * 25; const pu = this.putts(ft); return { total: 3 + pu, text: 'Wedge on the green, ' + Math.round(ft) + ' ft, ' + pu + (pu === 1 ? ' putt' : ' putts') }; }
-      return { total: 3 + 1 + (Math.random() < 0.55 ? 1 : 2), text: 'Wedge missed the green, chip and putt' };
-    }
-    if (k === 'fringe') return { total: 2 + 1 + (r < 0.6 ? 1 : 2), text: 'On the fringe, chip and putt' };
-    if (k === 'bunker') return { total: 2 + 1 + (r < 0.45 ? 1 : 2), text: 'Greenside bunker, blast and putt' };
-    if (k === 'water') return { total: 2 + 1 + 1 + (r < 0.5 ? 1 : 2), text: 'In the pond, penalty stroke, pitch and putt' };
-    return { total: 2 + 1 + (r < 0.5 ? 1 : 2), text: 'Short of the green, chip and putt' };
-  }
-  putts(feet) {
-    const t = [[3, 96], [6, 66], [10, 39], [15, 21], [20, 12], [30, 5], [45, 3], [60, 2]];
-    let p = t[t.length - 1][1];
-    if (feet <= t[0][0]) p = t[0][1]; else for (let i = 1; i < t.length; i++) { if (feet <= t[i][0]) { const a = t[i - 1], b = t[i]; p = a[1] + (b[1] - a[1]) * (feet - a[0]) / (b[0] - a[0]); break; } }
-    if (Math.random() * 100 < p) return 1;
-    return feet > 30 && Math.random() < 0.15 ? 3 : 2;
-  }
-  place(e) {
-    if (this.state.shot) return;
-    if (!e.clientX && !e.clientY) return;
-    const C = this.CFG(), r = e.currentTarget.getBoundingClientRect();
-    const u = (e.clientX - r.left) / r.width * 390, v = (e.clientY - r.top) / r.height * 520;
-    let x = (u - 195) / C.S, y = 420 - (C.Y0 + v / C.S);
-    x = Math.max(C.xr[0], Math.min(C.xr[1], x)); y = Math.max(C.yr[0], Math.min(C.yr[1], y));
-    this.setState({ X: { x: Math.round(x * 2) / 2, y: Math.round(y) } });
-  }
-  geom(s) {
-    const C = this.CFG(), B = C.ball, X = s.X;
-    let ux = X.x - B[0], uy = X.y - B[1];
-    const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d;
-    const vx = uy, vy = -ux;
-    const WD = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]];
-    const w = WD[s.wdir], wl = Math.hypot(w[0], w[1]), wx = w[0] / wl, wy = w[1] / wl;
-    const mph = [6, 12, 20][s.wstr], sc = d / 240;
-    const wLat = (wx * vx + wy * vy) * mph * 0.9 * sc;
-    const wa = wx * ux + wy * uy;
-    const wAlong = wa * mph * (wa > 0 ? 0.6 : 1.0) * sc;
-    const sLat = [0, 1, -1][s.shape] * 0.05 * d;
-    const sAlong = [0, -0.02, 0.02][s.shape] * d;
-    const lat = wLat + sLat, along = wAlong + sAlong;
-    const Lx = X.x + vx * lat + ux * along, Ly = X.y + vy * lat + uy * along;
-    return { d, ux, uy, vx, vy, wLat, wAlong, sLat, sAlong, mph, Lx, Ly, cx: B[0] + ux * d * 0.62, cy: B[1] + uy * d * 0.62 };
-  }
-  renderVals() {
-    const s = this.state, C = this.CFG(), B = C.ball, X = s.X, gm = this.geom(s), club = C.clubs[s.club], K = 1.8;
-    const G = this.H().green, PIN = this.H().pin;
-    const sg = club.lat * gm.d, sd = club.dep * gm.d;
-    const phi = Math.atan2(gm.ux, gm.uy) * 180 / Math.PI;
-    const px = (x) => 195 + x * C.S, py = (y) => (420 - y - C.Y0) * C.S;
-    const lx = Math.max(60, Math.min(330, px(X.x) + 26)), ly = Math.max(122, Math.min(400, py(X.y) - 14));
-    const seg = (on) => 'height: 44px; border-radius: 14px; cursor: pointer; padding: 0; font: 800 12px Archivo, sans-serif; box-sizing: border-box; border: 2px solid ' + (on ? '#002d5b' : '#e4e7ea') + '; background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b');
-    const shapeOpts = ['Straight', 'Fade', 'Draw'].map((n, i) => ({ value: String(i), label: n }));
-    const cellOrder = [7, 0, 1, 6, -1, 2, 5, 4, 3];
-    const wcell = (on) => 'height: 44px; border-radius: 12px; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid ' + (on ? '#002d5b' : '#e4e7ea') + '; background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b');
-    const names = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-    const wdirs = cellOrder.map((d) => d < 0
-      ? { mid: true, aria: 'Wind speed', arrowStyle: 'display: none', txtStyle: 'display: flex; font-family: \'Barlow Condensed\', \'Arial Narrow\', sans-serif; font-weight: 700; font-size: 19px; color: #002d5b; line-height: 1', txt: String(gm.mph), style: 'height: 44px; border-radius: 12px; border: 0; background: #f3f7fb; display: flex; align-items: center; justify-content: center; padding: 0; cursor: default', pick: () => {} }
-      : { mid: false, aria: 'Wind blowing ' + names[d], arrowStyle: 'display: flex; transform: rotate(' + d * 45 + 'deg)', txtStyle: 'display: none', txt: '', style: wcell(s.wdir === d), pick: () => this.setState({ wdir: d, shot: null }) });
-    const strengthOpts = [['Light', 6], ['Medium', 12], ['Strong', 20]].map((q, i) => ({ value: String(i), label: q[0] + ' \u00b7 ' + q[1] + ' mph' }));
-    const wlabels = ['Helping, from behind', 'Helping, from the left', 'Crossing, from the left', 'Into you, from the left', 'Into you', 'Into you, from the right', 'Crossing, from the right', 'Helping, from the right'];
-    const sh = s.shot;
-    const aimDeg = (n) => Math.round(n);
-    return {
-      mapAria: 'Aim map. Touch or drag to place your red X. With the keyboard, use the arrow keys.',
-      down: (e) => { this.drag = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {} this.place(e); },
-      move: (e) => { if (this.drag) this.place(e); },
-      up: () => { this.drag = false; },
-      tap: (e) => this.place(e),
-      key: (e) => {
-        if (s.shot) return;
-        const m = { ArrowUp: [0, 4], ArrowDown: [0, -4], ArrowLeft: [-3, 0], ArrowRight: [3, 0] }[e.key];
-        if (!m) return;
-        if (e.preventDefault) e.preventDefault();
-        this.setState({ X: { x: Math.max(C.xr[0], Math.min(C.xr[1], X.x + m[0])), y: Math.max(C.yr[0], Math.min(C.yr[1], X.y + m[1])) } });
-      },
-      aimD: 'M' + B[0] + ' ' + (420 - B[1]) + 'L' + X.x + ' ' + (420 - X.y),
-      xT: 'translate(' + X.x + ' ' + (420 - X.y) + ')',
-      flightD: 'M' + B[0] + ' ' + (420 - B[1]) + ' Q' + gm.cx.toFixed(1) + ' ' + (420 - gm.cy).toFixed(1) + ' ' + gm.Lx.toFixed(1) + ' ' + (420 - gm.Ly).toFixed(1),
-      shiftD: 'M' + X.x + ' ' + (420 - X.y) + 'L' + gm.Lx.toFixed(1) + ' ' + (420 - gm.Ly).toFixed(1),
-      ex: +gm.Lx.toFixed(1), ey: +(420 - gm.Ly).toFixed(1), erx: +(K * sg).toFixed(1), ery: +(K * sd).toFixed(1),
-      ellT: 'rotate(' + phi.toFixed(1) + ' ' + gm.Lx.toFixed(1) + ' ' + (420 - gm.Ly).toFixed(1) + ')',
-      xLabel: Math.round(gm.d) + ' yds',
-      xLabelStyle: 'position: absolute; left: ' + Math.round(lx) + 'px; top: ' + Math.round(ly) + 'px; transform: translate(-50%, -50%); pointer-events: none; background: #c83a3a; color: #ffffff; border-radius: 999px; padding: 2px 10px 3px; font-family: \'Barlow Condensed\', \'Arial Narrow\', sans-serif; font-weight: 700; font-size: 18px; line-height: 1.15; white-space: nowrap; box-shadow: 0 2px 8px rgba(16, 33, 47, 0.35)',
-      hintStyle: 'position: absolute; left: 50%; top: 118px; transform: translateX(-50%); pointer-events: none; background: rgba(0, 45, 91, 0.88); color: #ffffff; border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 800; white-space: nowrap; display: ' + (sh ? 'none' : 'block'),
-      windArrowStyle: 'display: flex; color: #002d5b; transform: rotate(' + s.wdir * 45 + 'deg)', windText: ['Light', 'Medium', 'Strong'][s.wstr] + ' \u00b7 ' + gm.mph + ' mph',
-      windLabel: wlabels[s.wdir] + ' \u00b7 ' + gm.mph + ' mph',
-      clubOpts: C.clubs.map((c, i) => ({ value: String(i), label: c.n })), clubVal: String(s.club),
-      setClub: (e) => this.setState({ club: Number(e.target.value), shot: null }),
-      shapeOpts, shapeVal: String(s.shape), setShape: (e) => this.setState({ shape: Number(e.target.value), shot: null }),
-      strengthOpts, strengthVal: String(s.wstr), setStrength: (e) => this.setState({ wstr: Number(e.target.value), shot: null }),
-      windMph: gm.mph + ' mph', windDesc: wlabels[s.wdir],
-      wdirs,
-      noShot: sh === null, hasShot: sh !== null, shotOp: sh === null ? '0' : '1',
-      actD: sh ? 'M' + B[0] + ' ' + (420 - B[1]) + 'L' + sh.x.toFixed(1) + ' ' + (420 - sh.y).toFixed(1) : 'M0 0L0 0',
-      ax: sh ? +sh.x.toFixed(1) : 0, ay: sh ? +(420 - sh.y).toFixed(1) : 0,
-      lieChip: sh ? sh.chip : '', lieTitle: sh ? sh.title : '', lieSub: sh ? sh.sub : '', distBig: sh ? sh.big : '', distSmall: sh ? sh.small : '',
-      caddie: sh ? sh.caddie : '', numbers: sh ? sh.numbers : '',
-      again: () => this.setState({ shot: null }),
-      hit: () => {
-        const draw = () => { const a = this.g() * sg, b = this.g() * sd; return [gm.Lx + gm.vx * a + gm.ux * b, gm.Ly + gm.vy * a + gm.uy * b]; };
-        const P = draw();
-        let k = this.cls(P[0], P[1]);
-        const dGreen = Math.round(Math.hypot(P[0] - G.x, P[1] - G.y));
-        const layup = Math.hypot(X.x - G.x, X.y - G.y) > 40;
-        const counts = {}; const N = 600;
-        for (let i = 0; i < N; i++) { const q = draw(); let c = this.cls(q[0], q[1]); if (c === 'fringe') c = 'fairway'; counts[c] = (counts[c] || 0) + 1; }
-        const nm = { fairway: 'fairway', rough: 'rough', bunker: 'bunker', trees: 'trees', oob: 'out of bounds' };
-        const fin = null;
-        const desc = [];
-        if (s.shape) desc.push('the ' + ['', 'fade', 'draw'][s.shape] + ' curves it about ' + aimDeg(Math.abs(gm.sLat)) + ' yds ' + (gm.sLat > 0 ? 'right' : 'left'));
-        if (Math.abs(gm.wLat) >= 2) desc.push('the wind pushes it ' + aimDeg(Math.abs(gm.wLat)) + ' yds ' + (gm.wLat > 0 ? 'right' : 'left'));
-        if (Math.abs(gm.wAlong) >= 3) desc.push('the wind makes it ' + aimDeg(Math.abs(gm.wAlong)) + ' yds ' + (gm.wAlong > 0 ? 'longer' : 'shorter'));
-        const infl = desc.length ? ' Before the swing, ' + desc.join(' and ') + '.' : ' No curve and little wind, so it finished near your X.';
-        const toward = gm.wLat + gm.sLat;
-        
-        const lieNames = { fairway: 'Fairway', rough: P[0] < 4 ? 'Left rough' : 'Right rough', bunker: 'Fairway bunker', trees: 'In the trees', oob: 'Out of bounds', water: 'In the pond' };
-        let caddie;
-        if (k === 'fairway') caddie = 'Fairway. A good lie and a clear look at the green.';
-        else if (k === 'rough') caddie = 'In the rough. The grass grabs the club, so expect less spin and a little less distance.';
-        else if (k === 'bunker') caddie = 'Fairway bunker. The sand on the right sits 185 to 205 yds out.';
-        else if (k === 'trees') caddie = 'In the trees. Take your medicine: play out sideways and make bogey your worst score.';
-        else caddie = 'Out of bounds. The houses start 28 yds left of the middle of the hole.' + (toward < -4 ? ' The ball was already moving left, toward them.' : '');
-        this.setState({ shot: {
-          x: P[0], y: P[1], chip: lieNames[k], title: lieNames[k], sub: k === 'oob' ? 'Stroke and distance' : 'Shot 1 \u00b7 ' + club.n + ', ' + ['straight', 'fade', 'draw'][s.shape],
-          big: k === 'oob' ? 'Re-tee' : dGreen + ' yds', small: k === 'oob' ? 'Hit your 3rd shot' : 'to the middle of the green',
-          caddie: caddie + infl, numbers: 'With your X, shape and wind: ' + this.pct(counts, N, nm) + '.'
-        } });
-
-      }
-    };
-  }
-}
-return Component;
-} });
-IMG.screen("GameSecond", { template: IMG.tpl.GameSecond, logic: function (DCLogic, IMG) {
-class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    const C = this.CFG();
-    this.state = { club: C.defClub, shape: 0, wdir: 6, wstr: 1, X: { x: C.defX[0], y: C.defX[1] }, shot: null };
-    this.drag = false;
-  }
-  CFG() { return {"S": 1.9, "Y0": -17, "ball": [4, 224], "xr": [-95, 95], "yr": [236, 438], "defX": [-22, 394], "defClub": 2, "clubs": [{"n": "4 iron", "lat": 0.06, "dep": 0.042}, {"n": "5 iron", "lat": 0.058, "dep": 0.041}, {"n": "6 iron", "lat": 0.056, "dep": 0.04}, {"n": "7 iron", "lat": 0.054, "dep": 0.039}, {"n": "8 iron", "lat": 0.052, "dep": 0.038}, {"n": "9 iron", "lat": 0.05, "dep": 0.037}, {"n": "Pitching wedge", "lat": 0.048, "dep": 0.036}, {"n": "Gap wedge", "lat": 0.046, "dep": 0.035}, {"n": "Sand wedge", "lat": 0.044, "dep": 0.034}]}; }
-
-  H() { return {"fairway": [[-7, 12], [-9, 60], [-12, 120], [-14, 180], [-14, 240], [-16, 300], [-20, 340], [-27, 372], [-28, 386], [-10, 392], [-8, 372], [2, 334], [14, 292], [20, 242], [24, 192], [22, 142], [14, 92], [8, 52], [6, 12]], "green": {"x": -22, "y": 394, "rx": 13, "ry": 17}, "fringe": {"x": -22, "y": 394, "rx": 16.5, "ry": 20.5}, "pond": {"x": -50, "y": 420, "rx": 18, "ry": 22}, "bunkers": [{"x": -10, "y": 153, "rx": 6, "ry": 8}, {"x": 19, "y": 200, "rx": 4.5, "ry": 5.5}, {"x": 21, "y": 186, "rx": 4, "ry": 5}, {"x": -18, "y": 305, "rx": 5, "ry": 7}, {"x": -31, "y": 380, "rx": 6.5, "ry": 5}], "trees": [[34, 130], [40, 172], [47, 216], [43, 262], [38, 302], [33, 340], [26, 374], [-8, 410], [6, 404], [-4, 424], [40, 100], [52, 180], [55, 240], [50, 300]], "pin": [-27, 401], "oob_x": -28, "oob_to": 365}; }
-  g() { let u = 0, v = 0; while (u === 0) u = Math.random(); while (v === 0) v = Math.random(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-  inE(x, y, e) { const a = (x - e.x) / e.rx, b = (y - e.y) / e.ry; return a * a + b * b <= 1; }
-  inP(x, y, P) { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const xi = P[i][0], yi = P[i][1], xj = P[j][0], yj = P[j][1]; if (((yi > y) !== (yj > y)) && (x < (xj - xi) * (y - yi) / (yj - yi) + xi)) c = !c; } return c; }
-  cls(x, y) {
-    const H = this.H();
-    if (x < H.oob_x && y < H.oob_to) return 'oob';
-    if (this.inE(x, y, H.pond)) return 'water';
-    for (const b of H.bunkers) if (this.inE(x, y, b)) return 'bunker';
-    if (this.inE(x, y, H.green)) return 'green';
-    for (const t of H.trees) if (Math.hypot(x - t[0], y - t[1]) < 5) return 'trees';
-    if (this.inE(x, y, H.fringe)) return 'fringe';
-    if (this.inP(x, y, H.fairway)) return 'fairway';
-    return 'rough';
-  }
-  pct(counts, n, names) { return Object.keys(names).filter((k) => counts[k] && Math.round(100 * counts[k] / n) >= 1).map((k) => Math.round(100 * counts[k] / n) + '% ' + names[k]).join(' \u00b7 '); }
-
-  finish(k, x, y) {
-    const H = this.H(), PIN = H.pin, G = H.green, r = Math.random();
-    const dG = Math.hypot(x - G.x, y - G.y);
-    if (k === 'oob') return { total: 6, text: 'Out of bounds, stroke and distance' };
-    if (k === 'green') { const ft = Math.hypot(x - PIN[0], y - PIN[1]) * 3; const pu = this.putts(ft); return { total: 2 + pu, text: 'On the green, ' + Math.round(ft) + ' ft, ' + pu + (pu === 1 ? ' putt' : ' putts') }; }
-    if (dG >= 32 && k !== 'water') {
-      const pg = { fairway: 0.72, fringe: 0.72, rough: 0.5, bunker: 0.4, trees: 0.25 }[k] || 0.4;
-      if (r < pg) { const ft = 20 + Math.random() * 25; const pu = this.putts(ft); return { total: 3 + pu, text: 'Wedge on the green, ' + Math.round(ft) + ' ft, ' + pu + (pu === 1 ? ' putt' : ' putts') }; }
-      return { total: 3 + 1 + (Math.random() < 0.55 ? 1 : 2), text: 'Wedge missed the green, chip and putt' };
-    }
-    if (k === 'fringe') return { total: 2 + 1 + (r < 0.6 ? 1 : 2), text: 'On the fringe, chip and putt' };
-    if (k === 'bunker') return { total: 2 + 1 + (r < 0.45 ? 1 : 2), text: 'Greenside bunker, blast and putt' };
-    if (k === 'water') return { total: 2 + 1 + 1 + (r < 0.5 ? 1 : 2), text: 'In the pond, penalty stroke, pitch and putt' };
-    return { total: 2 + 1 + (r < 0.5 ? 1 : 2), text: 'Short of the green, chip and putt' };
-  }
-  putts(feet) {
-    const t = [[3, 96], [6, 66], [10, 39], [15, 21], [20, 12], [30, 5], [45, 3], [60, 2]];
-    let p = t[t.length - 1][1];
-    if (feet <= t[0][0]) p = t[0][1]; else for (let i = 1; i < t.length; i++) { if (feet <= t[i][0]) { const a = t[i - 1], b = t[i]; p = a[1] + (b[1] - a[1]) * (feet - a[0]) / (b[0] - a[0]); break; } }
-    if (Math.random() * 100 < p) return 1;
-    return feet > 30 && Math.random() < 0.15 ? 3 : 2;
-  }
-  place(e) {
-    if (this.state.shot) return;
-    if (!e.clientX && !e.clientY) return;
-    const C = this.CFG(), r = e.currentTarget.getBoundingClientRect();
-    const u = (e.clientX - r.left) / r.width * 390, v = (e.clientY - r.top) / r.height * 520;
-    let x = (u - 195) / C.S, y = 420 - (C.Y0 + v / C.S);
-    x = Math.max(C.xr[0], Math.min(C.xr[1], x)); y = Math.max(C.yr[0], Math.min(C.yr[1], y));
-    this.setState({ X: { x: Math.round(x * 2) / 2, y: Math.round(y) } });
-  }
-  geom(s) {
-    const C = this.CFG(), B = C.ball, X = s.X;
-    let ux = X.x - B[0], uy = X.y - B[1];
-    const d = Math.hypot(ux, uy) || 1; ux /= d; uy /= d;
-    const vx = uy, vy = -ux;
-    const WD = [[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]];
-    const w = WD[s.wdir], wl = Math.hypot(w[0], w[1]), wx = w[0] / wl, wy = w[1] / wl;
-    const mph = [6, 12, 20][s.wstr], sc = d / 240;
-    const wLat = (wx * vx + wy * vy) * mph * 0.9 * sc;
-    const wa = wx * ux + wy * uy;
-    const wAlong = wa * mph * (wa > 0 ? 0.6 : 1.0) * sc;
-    const sLat = [0, 1, -1][s.shape] * 0.05 * d;
-    const sAlong = [0, -0.02, 0.02][s.shape] * d;
-    const lat = wLat + sLat, along = wAlong + sAlong;
-    const Lx = X.x + vx * lat + ux * along, Ly = X.y + vy * lat + uy * along;
-    return { d, ux, uy, vx, vy, wLat, wAlong, sLat, sAlong, mph, Lx, Ly, cx: B[0] + ux * d * 0.62, cy: B[1] + uy * d * 0.62 };
-  }
-  renderVals() {
-    const s = this.state, C = this.CFG(), B = C.ball, X = s.X, gm = this.geom(s), club = C.clubs[s.club], K = 1.8;
-    const G = this.H().green, PIN = this.H().pin;
-    const sg = club.lat * gm.d, sd = club.dep * gm.d;
-    const phi = Math.atan2(gm.ux, gm.uy) * 180 / Math.PI;
-    const px = (x) => 195 + x * C.S, py = (y) => (420 - y - C.Y0) * C.S;
-    const lx = Math.max(60, Math.min(330, px(X.x) + 26)), ly = Math.max(122, Math.min(400, py(X.y) - 14));
-    const seg = (on) => 'height: 44px; border-radius: 14px; cursor: pointer; padding: 0; font: 800 12px Archivo, sans-serif; box-sizing: border-box; border: 2px solid ' + (on ? '#002d5b' : '#e4e7ea') + '; background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b');
-    const shapeOpts = ['Straight', 'Fade', 'Draw'].map((n, i) => ({ value: String(i), label: n }));
-    const cellOrder = [7, 0, 1, 6, -1, 2, 5, 4, 3];
-    const wcell = (on) => 'height: 44px; border-radius: 12px; cursor: pointer; padding: 0; display: flex; align-items: center; justify-content: center; box-sizing: border-box; border: 2px solid ' + (on ? '#002d5b' : '#e4e7ea') + '; background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b');
-    const names = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'];
-    const wdirs = cellOrder.map((d) => d < 0
-      ? { mid: true, aria: 'Wind speed', arrowStyle: 'display: none', txtStyle: 'display: flex; font-family: \'Barlow Condensed\', \'Arial Narrow\', sans-serif; font-weight: 700; font-size: 19px; color: #002d5b; line-height: 1', txt: String(gm.mph), style: 'height: 44px; border-radius: 12px; border: 0; background: #f3f7fb; display: flex; align-items: center; justify-content: center; padding: 0; cursor: default', pick: () => {} }
-      : { mid: false, aria: 'Wind blowing ' + names[d], arrowStyle: 'display: flex; transform: rotate(' + d * 45 + 'deg)', txtStyle: 'display: none', txt: '', style: wcell(s.wdir === d), pick: () => this.setState({ wdir: d, shot: null }) });
-    const strengthOpts = [['Light', 6], ['Medium', 12], ['Strong', 20]].map((q, i) => ({ value: String(i), label: q[0] + ' \u00b7 ' + q[1] + ' mph' }));
-    const wlabels = ['Helping, from behind', 'Helping, from the left', 'Crossing, from the left', 'Into you, from the left', 'Into you', 'Into you, from the right', 'Crossing, from the right', 'Helping, from the right'];
-    const sh = s.shot;
-    const aimDeg = (n) => Math.round(n);
-    return {
-      finishHole: () => { const sh = this.state.shot; if (sh && sh.total) IMG.game.record(sh.total); },
-      mapAria: 'Aim map. Touch or drag to place your red X. With the keyboard, use the arrow keys.',
-      down: (e) => { this.drag = true; try { e.currentTarget.setPointerCapture(e.pointerId); } catch (err) {} this.place(e); },
-      move: (e) => { if (this.drag) this.place(e); },
-      up: () => { this.drag = false; },
-      tap: (e) => this.place(e),
-      key: (e) => {
-        if (s.shot) return;
-        const m = { ArrowUp: [0, 4], ArrowDown: [0, -4], ArrowLeft: [-3, 0], ArrowRight: [3, 0] }[e.key];
-        if (!m) return;
-        if (e.preventDefault) e.preventDefault();
-        this.setState({ X: { x: Math.max(C.xr[0], Math.min(C.xr[1], X.x + m[0])), y: Math.max(C.yr[0], Math.min(C.yr[1], X.y + m[1])) } });
-      },
-      aimD: 'M' + B[0] + ' ' + (420 - B[1]) + 'L' + X.x + ' ' + (420 - X.y),
-      xT: 'translate(' + X.x + ' ' + (420 - X.y) + ')',
-      flightD: 'M' + B[0] + ' ' + (420 - B[1]) + ' Q' + gm.cx.toFixed(1) + ' ' + (420 - gm.cy).toFixed(1) + ' ' + gm.Lx.toFixed(1) + ' ' + (420 - gm.Ly).toFixed(1),
-      shiftD: 'M' + X.x + ' ' + (420 - X.y) + 'L' + gm.Lx.toFixed(1) + ' ' + (420 - gm.Ly).toFixed(1),
-      ex: +gm.Lx.toFixed(1), ey: +(420 - gm.Ly).toFixed(1), erx: +(K * sg).toFixed(1), ery: +(K * sd).toFixed(1),
-      ellT: 'rotate(' + phi.toFixed(1) + ' ' + gm.Lx.toFixed(1) + ' ' + (420 - gm.Ly).toFixed(1) + ')',
-      xLabel: Math.round(gm.d) + ' yds',
-      xLabelStyle: 'position: absolute; left: ' + Math.round(lx) + 'px; top: ' + Math.round(ly) + 'px; transform: translate(-50%, -50%); pointer-events: none; background: #c83a3a; color: #ffffff; border-radius: 999px; padding: 2px 10px 3px; font-family: \'Barlow Condensed\', \'Arial Narrow\', sans-serif; font-weight: 700; font-size: 18px; line-height: 1.15; white-space: nowrap; box-shadow: 0 2px 8px rgba(16, 33, 47, 0.35)',
-      hintStyle: 'position: absolute; left: 50%; top: 118px; transform: translateX(-50%); pointer-events: none; background: rgba(0, 45, 91, 0.88); color: #ffffff; border-radius: 999px; padding: 6px 14px; font-size: 12px; font-weight: 800; white-space: nowrap; display: ' + (sh ? 'none' : 'block'),
-      windArrowStyle: 'display: flex; color: #002d5b; transform: rotate(' + s.wdir * 45 + 'deg)', windText: ['Light', 'Medium', 'Strong'][s.wstr] + ' \u00b7 ' + gm.mph + ' mph',
-      windLabel: wlabels[s.wdir] + ' \u00b7 ' + gm.mph + ' mph',
-      clubOpts: C.clubs.map((c, i) => ({ value: String(i), label: c.n })), clubVal: String(s.club),
-      setClub: (e) => this.setState({ club: Number(e.target.value), shot: null }),
-      shapeOpts, shapeVal: String(s.shape), setShape: (e) => this.setState({ shape: Number(e.target.value), shot: null }),
-      strengthOpts, strengthVal: String(s.wstr), setStrength: (e) => this.setState({ wstr: Number(e.target.value), shot: null }),
-      windMph: gm.mph + ' mph', windDesc: wlabels[s.wdir],
-      wdirs,
-      noShot: sh === null, hasShot: sh !== null, shotOp: sh === null ? '0' : '1',
-      actD: sh ? 'M' + B[0] + ' ' + (420 - B[1]) + 'L' + sh.x.toFixed(1) + ' ' + (420 - sh.y).toFixed(1) : 'M0 0L0 0',
-      ax: sh ? +sh.x.toFixed(1) : 0, ay: sh ? +(420 - sh.y).toFixed(1) : 0,
-      lieChip: sh ? sh.chip : '', lieTitle: sh ? sh.title : '', lieSub: sh ? sh.sub : '', distBig: sh ? sh.big : '', distSmall: sh ? sh.small : '',
-      caddie: sh ? sh.caddie : '', numbers: sh ? sh.numbers : '',
-      again: () => this.setState({ shot: null }),
-      hit: () => {
-        const draw = () => { const a = this.g() * sg, b = this.g() * sd; return [gm.Lx + gm.vx * a + gm.ux * b, gm.Ly + gm.vy * a + gm.uy * b]; };
-        const P = draw();
-        let k = this.cls(P[0], P[1]);
-        const dGreen = Math.round(Math.hypot(P[0] - G.x, P[1] - G.y));
-        const layup = Math.hypot(X.x - G.x, X.y - G.y) > 40;
-        const counts = {}; const N = 600;
-        for (let i = 0; i < N; i++) { const q = draw(); let c = this.cls(q[0], q[1]); if (layup) { if (c === 'fringe') c = 'fairway'; } else if (c === 'fairway' || c === 'rough' || c === 'trees') c = 'short'; counts[c] = (counts[c] || 0) + 1; }
-        const nm = layup ? { fairway: 'fairway', rough: 'rough', bunker: 'bunker', trees: 'trees' } : { green: 'green', fringe: 'fringe', bunker: 'bunker', water: 'pond', short: 'short or rough', oob: 'out of bounds' };
-        const fin = (kk, xx, yy) => this.finish(kk, xx, yy);
-        const desc = [];
-        if (s.shape) desc.push('the ' + ['', 'fade', 'draw'][s.shape] + ' curves it about ' + aimDeg(Math.abs(gm.sLat)) + ' yds ' + (gm.sLat > 0 ? 'right' : 'left'));
-        if (Math.abs(gm.wLat) >= 2) desc.push('the wind pushes it ' + aimDeg(Math.abs(gm.wLat)) + ' yds ' + (gm.wLat > 0 ? 'right' : 'left'));
-        if (Math.abs(gm.wAlong) >= 3) desc.push('the wind makes it ' + aimDeg(Math.abs(gm.wAlong)) + ' yds ' + (gm.wAlong > 0 ? 'longer' : 'shorter'));
-        const infl = desc.length ? ' Before the swing, ' + desc.join(' and ') + '.' : ' No curve and little wind, so it finished near your X.';
-        const toward = gm.wLat + gm.sLat;
-        
-        const f = fin(k, P[0], P[1]);
-        const diff = f.total - 4;
-        const score = diff <= -2 ? 'Eagle' : diff === -1 ? 'Birdie' : diff === 0 ? 'Par' : diff === 1 ? 'Bogey' : diff === 2 ? 'Double bogey' : '+' + diff;
-        const aimedPin = Math.hypot(X.x - PIN[0], X.y - PIN[1]) < 8;
-        let caddie;
-        if (layup) caddie = k === 'bunker' ? 'The lay-up found the left fairway bunker, 90 yds from the green. Start it a little right of that.' : 'You laid up and left a wedge in. The pond is out of play, but it cost you a stroke, so par needs a wedge close to the hole.';
-        else if (k === 'green' && aimedPin) caddie = 'You went at a pin tucked behind the pond and it paid off. It was the high-risk line, so check the numbers.';
-        else if (k === 'green') caddie = 'On the green and away from the pond and the front-left bunker. You still have a putt.';
-        else if (k === 'water') caddie = 'The pond sits behind and left of the green. Aim at the middle and allow for the wind and your shape.';
-        else if (k === 'bunker') caddie = 'Sand guards the front-left of the green. The middle of the green is the safer miss.';
-        else if (k === 'fringe') caddie = 'Just off the green. You still have a chip and a putt, and the pond is nowhere near.';
-        else if (k === 'oob') caddie = 'Out of bounds is 28 yds left of the middle of the hole. That start line left no room.';
-        else caddie = 'Short of the green. A smooth swing with the right club matters more than a big swing.';
-        const three = f.text.indexOf('3 putts') > -1 ? ' The 3-putt cost you a stroke, so speed matters more than line from that far.' : '';
-        this.setState({ shot: {
-          total: f.total, x: P[0], y: P[1], chip: score + ' \u00b7 ' + f.total + ' strokes', title: score, sub: f.text, big: String(f.total), small: 'strokes on a par 4',
-          caddie: caddie + infl + three, numbers: 'With your X, shape and wind: ' + this.pct(counts, N, nm) + '.'
-        } });
-
-      }
-    };
-  }
-}
-return Component;
-} });
-IMG.screen("CoachQuiz", { template: IMG.tpl.CoachQuiz, logic: function (DCLogic, IMG) {
-IMG.quizdata.coach = IMG.lib.customQuestions();
-class Component extends DCLogic {
-  constructor(props) {
-    super(props);
-    this.state = { i: 0, picked: null, right: 0 };
-  }
-  renderVals() {
-    const s = this.state;
-    const Q = IMG.quizdata.coach;
-    const n = Q.length, q = Q[s.i];
-    const letters = ['A', 'B', 'C', 'D'];
-    const answered = s.picked !== null;
-    const opts = q.opts.map((text, k) => {
-      const isRight = k === q.ans, isPick = k === s.picked;
-      let bg = '#ffffff', bd = '#e4e7ea', col = '#002d5b', badgeBg = '#e3eefa', badgeCol = '#002d5b';
-      if (answered && isRight && isPick) { bg = '#002d5b'; bd = '#002d5b'; col = '#ffffff'; badgeBg = 'rgba(255, 255, 255, 0.18)'; badgeCol = '#ffffff'; }
-      else if (answered && isPick) { bg = '#fdeaea'; bd = '#c83a3a'; col = '#8f1f1f'; badgeBg = '#f6caca'; badgeCol = '#8f1f1f'; }
-      else if (answered && isRight) { bg = '#ffffff'; bd = '#0072ce'; }
-      else if (answered) { col = '#5a6b78'; }
-      return {
-        letter: letters[k], text,
-        style: 'width: 100%; min-height: 48px; padding: 8px 12px; border-radius: 16px; display: flex; align-items: center; gap: 12px; text-align: left; cursor: pointer; box-sizing: border-box; font: 700 14px Archivo, sans-serif; line-height: 1.3; border: 2px solid ' + bd + '; background: ' + bg + '; color: ' + col,
-        badge: 'width: 28px; height: 28px; flex-shrink: 0; border-radius: 10px; display: flex; align-items: center; justify-content: center; font: 800 13px Archivo, sans-serif; background: ' + badgeBg + '; color: ' + badgeCol,
-        okStyle: 'flex-shrink: 0; opacity: ' + (answered && isRight ? '1' : '0'),
-        noStyle: 'flex-shrink: 0; opacity: ' + (answered && isPick && !isRight ? '1' : '0'),
-        aria: letters[k] + ': ' + text,
-        pick: () => { if (s.picked === null) { IMG.iq.record('coach', s.i, k, isRight, n); this.setState({ picked: k, right: s.right + (isRight ? 1 : 0) }); } }
-      };
-    });
-    const segs = Q.map((x, k) => ({ style: 'height: 6px; border-radius: 999px; background: ' + (k < s.i ? '#0072ce' : (k === s.i ? '#002d5b' : '#d5dbe0')) }));
-    const last = s.i === n - 1;
-    const typeText = q.type === 'video' ? 'Video' : (q.type === 'photo' ? 'Photo' : 'Question');
-    const got = s.picked === q.ans;
-    return {
-      label: 'Question ' + (s.i + 1) + ' of ' + n,
-      typeText, scoreText: 'Score ' + s.right,
-      segs, opts, q: q.q,
-      hasMedia: q.img !== '', media: q.img,
-      playStyle: 'position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 56px; height: 56px; border-radius: 999px; border: 0; background: #ffffff; box-shadow: 0 4px 14px rgba(16, 33, 47, 0.35); align-items: center; justify-content: center; cursor: pointer; display: ' + (q.type === 'video' ? 'flex' : 'none'),
-      answered,
-      verdict: got ? 'Correct' : 'Not quite',
-      verdictColor: got ? '#004a8f' : '#8f1f1f',
-      rightLetter: letters[q.ans], why: q.why,
-      showNext: answered && !last, showFinish: answered && last,
-      next: () => this.setState({ i: Math.min(n - 1, s.i + 1), picked: null })
     };
   }
 }

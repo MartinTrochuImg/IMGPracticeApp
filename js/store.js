@@ -2,11 +2,11 @@
 (function (g) {
   'use strict';
   var KEY = 'imgpractice.v1';
-  var blank = function () { return { v: 1, name: '', mode: 'player', zonePutt: 6, zoneChip: 8, putting: [], lag: [], short: [], updown: [], iq: [], game: [], drills: [], courses: [], questions: [] }; };
+  var blank = function () { return { v: 1, name: '', mode: 'player', zonePutt: 6, zoneChip: 8, putting: [], lag: [], short: [], updown: [], iq: [], game: [], drills: [], courses: [], questions: [], todayHoles: {} }; };
   var data = blank();
   try { var raw = g.localStorage && g.localStorage.getItem(KEY); if (raw) { var p = JSON.parse(raw); if (p && p.v === 1) data = Object.assign(blank(), p); } } catch (e) {}
   var live = {}; // the session in progress (not saved until it ends)
-  function save() { try { g.localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
+  function save() { try { g.localStorage.setItem(KEY, JSON.stringify(data)); return true; } catch (e) { return false; } }
   g.IMG = g.IMG || {};
   g.IMG.store = {
     data: data, live: live, save: save,

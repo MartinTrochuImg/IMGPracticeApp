@@ -22,8 +22,11 @@
   function randomSet(n) { var out = []; for (var i = 0; i < n; i++) out.push(randomPutt()); return out; }
   function sgOf(p) { return p.putts ? expected(p) - p.putts : null; }
   function dateLabel(ts) { var d = new Date(ts), n = new Date(); var same = d.toDateString() === n.toDateString(); return same ? 'Today' : d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' }); }
+  /* strokes gained colours: green at or above zero, red below */
+  var SG_GOOD = '#18803f', SG_BAD = '#c83a3a';
+  function sgColor(v) { return v >= 0 ? SG_GOOD : SG_BAD; }
   function sumSG(putts) { var t = 0, n = 0; putts.forEach(function (p) { if (p.putts) { t += expected(p) - p.putts; n++; } }); return { total: t, n: n }; }
   g.IMG = g.IMG || {};
-  g.IMG.golf = { expected: expected, makePct: makePct, fmt: fmt, randomPutt: randomPutt, randomSet: randomSet, sgOf: sgOf, pick: pick, interp: interp, dateLabel: dateLabel, sumSG: sumSG,
+  g.IMG.golf = { expected: expected, makePct: makePct, fmt: fmt, randomPutt: randomPutt, randomSet: randomSet, sgOf: sgOf, pick: pick, interp: interp, dateLabel: dateLabel, sumSG: sumSG, sgColor: sgColor, SG_GOOD: SG_GOOD, SG_BAD: SG_BAD,
     SLOPE_NAME: SLOPE_NAME, BRK_NAME: BRK_NAME, BRK_SHORT: BRK_SHORT };
 })(window);
