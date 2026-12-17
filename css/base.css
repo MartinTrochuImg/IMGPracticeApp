@@ -1,0 +1,30 @@
+:root { --navy: #002d5b; --blue: #0072ce; --ink: #10212f; --muted: #5a6b78; --line: #e4e7ea; --ground: #f3f7fb; --red: #c83a3a; }
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; background: #e6ecf3; }
+body { font-family: Archivo, system-ui, -apple-system, 'Segoe UI', sans-serif; color: var(--ink); -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; touch-action: manipulation; overscroll-behavior-y: none; }
+#stage { min-height: 100vh; display: flex; justify-content: center; align-items: flex-start; }
+#frame { position: relative; width: 390px; overflow: hidden; background: var(--ground); }
+#phone { width: 390px; transform-origin: 0 0; }
+#screen { width: 390px; }
+a { color: var(--blue); text-decoration: none; -webkit-user-drag: none; }
+button, select, input { font-family: inherit; }
+button { -webkit-appearance: none; appearance: none; }
+a:focus-visible, button:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+svg text { user-select: none; -webkit-user-select: none; }
+img { -webkit-user-drag: none; }
+@media (min-width: 520px) {
+  #stage { padding: 28px 0; }
+  #frame { border-radius: 44px; box-shadow: 0 24px 70px rgba(0, 45, 91, 0.2); }
+}
+/* welcome card, first launch only */
+#welcome { position: fixed; inset: 0; z-index: 50; background: rgba(16, 33, 47, 0.55); display: flex; align-items: center; justify-content: center; padding: 24px; }
+#welcome[hidden] { display: none; }
+#welcomeForm { width: 100%; max-width: 340px; background: #fff; border-radius: 28px; padding: 24px 22px 22px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.3); }
+#welcomeForm h1 { margin: 0; font-family: 'Barlow Condensed', 'Arial Narrow', sans-serif; font-weight: 800; font-size: 34px; line-height: 1; letter-spacing: 0.01em; text-transform: uppercase; color: var(--navy); }
+#welcomeForm p { margin: 0 0 6px; font-size: 14px; line-height: 1.45; color: var(--muted); font-weight: 600; }
+#welcomeForm label { font-size: 11px; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+#welcomeForm input { height: 52px; border-radius: 16px; border: 2px solid var(--line); padding: 0 16px; font: 700 18px Archivo, sans-serif; color: var(--navy); }
+#welcomeForm button { margin-top: 8px; height: 56px; border: 0; border-radius: 999px; background: var(--navy); color: #fff; font: 800 16px Archivo, sans-serif; box-shadow: 0 10px 24px rgba(0, 45, 91, 0.3); }
+#toast { position: fixed; left: 50%; bottom: 28px; transform: translate(-50%, 20px); opacity: 0; pointer-events: none; z-index: 60; background: var(--navy); color: #fff; padding: 12px 18px; border-radius: 999px; font: 800 14px Archivo, sans-serif; transition: opacity .2s, transform .2s; max-width: 90vw; text-align: center; }
+#toast.on { opacity: 1; transform: translate(-50%, 0); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }

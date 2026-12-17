@@ -1,0 +1,18 @@
+/* IMG Practice: everything the player logs lives on this phone (localStorage). */
+(function (g) {
+  'use strict';
+  var KEY = 'imgpractice.v1';
+  var blank = function () { return { v: 1, name: '', mode: 'player', zonePutt: 6, zoneChip: 8, putting: [], lag: [], short: [], updown: [], iq: [], game: [], drills: [], courses: [], questions: [] }; };
+  var data = blank();
+  try { var raw = g.localStorage && g.localStorage.getItem(KEY); if (raw) { var p = JSON.parse(raw); if (p && p.v === 1) data = Object.assign(blank(), p); } } catch (e) {}
+  var live = {}; // the session in progress (not saved until it ends)
+  function save() { try { g.localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} }
+  g.IMG = g.IMG || {};
+  g.IMG.store = {
+    data: data, live: live, save: save,
+    set: function (k, v) { data[k] = v; save(); },
+    push: function (list, item) { item.id = Date.now() + '-' + Math.floor(Math.random() * 1e4); item.ts = Date.now(); data[list].push(item); if (data[list].length > 400) data[list].shift(); save(); return item; },
+    last: function (list, pred) { for (var i = data[list].length - 1; i >= 0; i--) if (!pred || pred(data[list][i])) return data[list][i]; return null; },
+    reset: function () { Object.keys(live).forEach(function (k) { delete live[k]; }); var b = blank(); Object.keys(b).forEach(function (k) { data[k] = b[k]; }); save(); }
+  };
+})(window);
