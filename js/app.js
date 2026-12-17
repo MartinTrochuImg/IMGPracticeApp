@@ -18,20 +18,73 @@
     clearTimeout(IMG._tt); IMG._tt = setTimeout(function () { t.classList.remove('on'); }, 1800);
   };
 
-  /* scale the 390-wide design to the phone's width; taller screens scroll */
+  /* the safe area (status bar, Dynamic Island, home bar) the phone reports, in css px */
+  var probe = null;
+  function safeArea() {
+    if (!probe) { probe = doc.createElement('div'); probe.style.cssText = 'position: fixed; left: 0; top: 0; width: 0; height: 0; visibility: hidden; pointer-events: none; padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px)'; doc.body.appendChild(probe); }
+    var cs = g.getComputedStyle(probe);
+    return { top: parseFloat(cs.paddingTop) || 0, bottom: parseFloat(cs.paddingBottom) || 0 };
+  }
+
+  /* like an app: on a phone every screen is exactly the phone's height, whatever the phone.
+     The 390-wide design is scaled to the width; the height is whatever the phone has.
+     The page itself never scrolls: a screen with more than fits scrolls inside itself.
+     On a computer the screen shows in an 844-tall phone frame. */
   function fitFrame() {
-    var vw = g.innerWidth, vh = g.innerHeight;
-    var s = vw < 520 ? Math.min(vw, 460) / 390 : 1;
+    var vw = g.innerWidth, vh = g.innerHeight, onPhone = vw < 520;
+    var s = onPhone ? Math.min(vw, 460) / 390 : 1;
     var root = screenEl.firstElementChild;
-    var designH = 844;
-    if (root && root.hasAttribute('data-flow')) { root.style.height = 'auto'; designH = root.offsetHeight || 844; }
-    else if (root) { designH = parseFloat(root.getAttribute('data-h')) || parseFloat(root.style.height) || 844; root.setAttribute('data-h', designH); }
-    var avail = vw < 520 ? vh / s : Math.min(vh - 56, 920);
-    var h = Math.max(designH, avail);
-    if (root) root.style.height = h + 'px';
+    // the designs leave about 48 px for the status bar; newer iPhones (Dynamic Island) need a little more
+    var extraTop = onPhone ? Math.max(0, safeArea().top / s - 48) : 0;
+    var h = (onPhone ? vh / s : 844) - extraTop;
+    if (root) {
+      root.style.height = h + 'px'; root.style.minHeight = '0';
+      root.style.overflowX = 'hidden';
+      root.style.overscrollBehavior = 'contain'; root.style.webkitOverflowScrolling = 'touch';
+    }
+    screenEl.style.paddingTop = extraTop + 'px';
+    if (root && extraTop) frame.style.background = g.getComputedStyle(root).backgroundColor;
+    else frame.style.background = '';
     phone.style.transform = 'scale(' + s + ')';
     frame.style.width = Math.round(390 * s) + 'px';
-    frame.style.height = Math.round(h * s) + 'px';
+    frame.style.height = onPhone ? vh + 'px' : Math.round((h + extraTop) * s) + 'px';
+    pinBars();
+  }
+
+  /* Bars and sheets drawn at the bottom of a screen stay pinned there (like an app's buttons).
+     When the rest does not fit above them, only that content scrolls, behind the bar;
+     when everything fits, nothing scrolls at all. */
+  var watcher = null, pending = false;
+  function pinBars() {
+    var root = screenEl.firstElementChild;
+    if (!root || root.nodeType !== 1) return;
+    var kids = root.children, H = root.clientHeight, rr = root.getBoundingClientRect();
+    var k = rr.height ? rr.height / root.offsetHeight : 1;
+    var bandTop = H, low = 0, spacer = null;
+    for (var i = 0; i < kids.length; i++) {
+      var el = kids[i], st = el.style;
+      if (el.hasAttribute('data-spacer')) { spacer = el; continue; }
+      if (el.getAttribute('aria-hidden') === 'true') continue;
+      if (st.position === 'absolute' && st.bottom !== '' && st.top === '') el.setAttribute('data-pin', '');
+      var r = el.getBoundingClientRect();
+      if (!r.height) continue;
+      if (el.hasAttribute('data-pin')) { bandTop = Math.min(bandTop, (r.top - rr.top) / k); continue; }
+      if (st.top !== '' && st.bottom !== '') continue;        // a background layer (a map)
+      if (r.height / k >= H - 1) continue;
+      low = Math.max(low, (r.bottom - rr.top) / k + root.scrollTop);
+    }
+    // the content has to scroll up clear of the bar
+    var need = bandTop < H ? low + (H - bandTop) + 12 : 0;
+    if (need > H) {
+      if (!spacer) { spacer = doc.createElement('div'); spacer.setAttribute('data-spacer', ''); spacer.setAttribute('aria-hidden', 'true'); spacer.style.cssText = 'position: absolute; left: 0; width: 1px; height: 1px; pointer-events: none'; root.appendChild(spacer); }
+      spacer.style.top = Math.ceil(need - 1) + 'px';
+    } else if (spacer) spacer.remove();
+    root.style.overflowY = root.scrollHeight > H + 1 ? 'auto' : 'hidden';
+    if (!watcher && g.MutationObserver) watcher = new MutationObserver(function () {
+      if (pending) return; pending = true;
+      (g.requestAnimationFrame || setTimeout)(function () { pending = false; pinBars(); });
+    });
+    if (watcher && watcher.root !== root) { watcher.disconnect(); watcher.observe(root, { childList: true, subtree: true, characterData: true }); watcher.root = root; }
   }
 
   function show() {
