@@ -42,3 +42,7 @@ img { -webkit-user-drag: none; }
 /* game: wind streaks blowing across the hole map */
 @keyframes imgWind { from { transform: translateY(1000px); } to { transform: translateY(-90px); } }
 @media (prefers-reduced-motion: reduce) { .img-wind { animation: none !important; transform: translateY(480px); } }
+
+/* number wheels: swipe the number, no scrollbar */
+.img-wheel::-webkit-scrollbar { display: none; }
+.img-wheel:focus-visible { outline: 3px solid #004a8f; outline-offset: -3px; }

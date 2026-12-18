@@ -85,7 +85,7 @@
           var noun = test ? 'shot' : 'hole';
           return Object.assign(this.map.vals(zone), {
             mapLabel: 'Map of ' + zone.name + ' with the ' + (test ? 'test' : 'course') + '. Pinch or use the buttons to zoom.',
-            backHref: test ? 'ShortSetup.dc.html' : 'ShortSetup.dc.html',
+            backHref: test ? 'ShortDrills.dc.html' : 'ShortSetup.dc.html',
             zoneName: zoneText, courseName: course.name, zoneBtns: IMG.zoneButtons(self, 'zoneChip', Z.chipping),
             shotCount: n + (n === 1 ? ' shot' : ' shots'), holeCount: n + (n === 1 ? ' hole' : ' holes'),
             picker: pickerChips(self, pc.list, course),
