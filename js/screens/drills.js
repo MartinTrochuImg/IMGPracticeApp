@@ -131,9 +131,25 @@
     template: IMG.tpl.DispHole,
     logic: function (DC) {
       return class extends DC {
-        constructor(p) { super(p); if (!S.live.disp || S.live.disp.savedId) S.live.disp = newSession(settings()); this.G = S.live.disp; this.state = { pick: this.defaultPick() }; }
+        constructor(p) {
+          super(p); if (!S.live.disp || S.live.disp.savedId) S.live.disp = newSession(settings()); this.G = S.live.disp;
+          // back on a finished hole (the app was left during the pop-up): carry on with the next one
+          var G = this.G; if (holeDone(this.hole()) && G.i + 1 < G.planned) { var h = this.hole(); G.holes.push(newHole(h.target, h.shot, h.lie)); G.i++; G.sel = 0; }
+          this.state = { pick: this.defaultPick(), flash: null };
+        }
         mounted(c) { this.root = c; this.resync(); }
-        unmount() { this.dead = true; }
+        unmount() { this.dead = true; clearTimeout(this.timer); }
+        /* the hole is done: Pass or Over pops up for a moment, then the next hole (or the session) */
+        finishHole() {
+          var self = this, G = this.G, h = this.hole(), tot = holeTotal(h, G.unit), last = G.i + 1 >= G.planned;
+          this.setState({ flash: { pass: tot <= h.target, tot: tot, target: h.target } });
+          clearTimeout(this.timer);
+          this.timer = setTimeout(function () {
+            if (self.dead) return;
+            if (last) { IMG.go('DispResults'); return; }
+            self.state.flash = null; self.newHole(h.target);
+          }, 1300);
+        }
         resync() { var self = this; syncSoon(this, function () { self.distWheel().sync(self.root); }); }
         hole() { return this.G.holes[this.G.i]; }
         /* the wheel starts on this ball's distance, or the last one entered */
@@ -147,13 +163,13 @@
         put(b) {
           var G = this.G, h = this.hole(); h.balls[G.sel] = b;
           var next = -1; for (var k = 1; k <= BALLS; k++) { var j = (G.sel + k) % BALLS; if (!h.balls[j]) { next = j; break; } }
-          if (next > -1) G.sel = next; else G.edit = false;
-          this.setState({ pick: this.defaultPick() }); this.resync();
+          if (next > -1) { G.sel = next; this.setState({ pick: this.defaultPick() }); this.resync(); }
+          else { G.edit = false; this.finishHole(); }
         }
         newHole(target) { var G = this.G, h = this.hole(); G.holes.push(newHole(target, h.shot, h.lie)); G.i++; G.sel = 0; G.edit = false; this.setState({ pick: this.defaultPick() }); this.resync(); }
         renderVals() {
           var self = this, G = this.G, h = this.hole(), unit = G.unit, done = holeDone(h), tot = holeTotal(h, unit), pass = done && tot <= h.target;
-          var showPad = !done || G.edit, isLast = G.i + 1 >= G.planned, nt = tighter(h.target), under = tot <= h.target, w = this.distWheel(), pick = this.state.pick;
+          var fl = this.state.flash, showPad = !done && !fl, isLast = G.i + 1 >= G.planned, nt = tighter(h.target), under = tot <= h.target, w = this.distWheel(), pick = this.state.pick;
           var dots = []; for (var k = 0; k < Math.max(G.planned, G.holes.length); k++) {
             var hh = G.holes[k], st = k === G.i ? 'cur' : hh && holeDone(hh) ? (holeTotal(hh, unit) <= hh.target ? 'pass' : 'fail') : 'todo';
             dots.push({ style: 'flex: 1; height: 8px; border-radius: 999px; background: ' + ({ cur: NAVY, pass: GREEN, fail: RED, todo: '#dfe6ee' })[st] + (st === 'cur' ? '; box-shadow: 0 0 0 2px #ffffff, 0 0 0 4px ' + NAVY : '') });
@@ -163,7 +179,7 @@
             return { n: 'Ball ' + (k + 1), val: b ? (b.holed ? 'In' : half(b.v)) : '\u2013', sub: b ? (b.holed ? '\u22125 ft' : unitWord(unit, b.v)) : on ? 'now' : '',
               aria: 'Ball ' + (k + 1) + ': ' + (b ? (b.holed ? 'holed' : half(b.v) + ' ' + unitWord(unit, b.v)) : 'not entered') + '. Tap to change.',
               style: 'height: 74px; border-radius: 16px; cursor: pointer; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; box-sizing: border-box; font-family: Archivo, sans-serif; border: 2px solid ' + (on ? NAVY : b && b.holed ? GREEN : '#e4e7ea') + '; background: ' + (on ? '#e3eefa' : b && b.holed ? '#e3f4e8' : '#ffffff') + '; color: ' + (b && b.holed ? GREEN : NAVY),
-              pick: function () { G.sel = k; G.edit = true; self.setState({ pick: self.defaultPick() }); self.resync(); } };
+              pick: function () { if (fl || done) return; G.sel = k; self.setState({ pick: self.defaultPick() }); self.resync(); } };
           });
           var opt = function (list, cur) { return list.map(function (x) { return { value: String(x), label: String(x) }; }); };
           return {
@@ -183,13 +199,11 @@
             enterText: 'Enter ' + half(pick) + ' ' + unitWord(unit, pick),
             enter: function () { self.put({ v: self.state.pick, holed: false }); },
             holed: function () { self.put({ v: 0, holed: true }); },
-            showResult: !showPad, passed: pass, missed: !pass,
-            resultTitle: pass ? 'Pass' : 'Over the target',
-            resultText: (pass ? ftText(tot) + ' against a ' + h.target + ' ft target.' : 'Over by ' + ftText(tot - h.target) + '.') + (isLast ? ' That was the last hole.' : pass ? (nt ? ' Tighten it, or keep it and change the shot.' : '') : ' Play the next hole, same shot or a new one.'),
-            canTighten: pass && !!nt && !isLast, tightenText: nt ? 'Tighten to ' + nt + ' ft' : '',
-            tighten: function () { self.newHole(nt); },
-            isLast: isLast, nextHole: function () { self.newHole(h.target); },
-            nextOnly: !isLast && !(pass && !!nt)
+            flashOn: !!fl, flashPass: !!fl && fl.pass, flashOver: !!fl && !fl.pass,
+            flashTitle: fl ? (fl.pass ? 'Pass' : 'Over the target') : '',
+            flashText: fl ? (fl.pass ? ftText(fl.tot) + ' \u00b7 target ' + fl.target + ' ft' : 'Over by ' + ftText(fl.tot - fl.target)) : '',
+            flashNext: fl ? (isLast ? 'Your session is next' : 'Hole ' + (G.i + 2) + ' next') : '',
+            showFinish: done && !fl
           };
         }
       };
@@ -218,15 +232,17 @@
           this.r = r || S.last('dispersion') || sample();
         }
         renderVals() {
-          var r = this.r, H = r.holes, goal = r.passes >= r.need;
-          var totals = H.map(function (h) { return h.total; }), best = Math.min.apply(null, totals), avg = totals.reduce(function (a, b) { return a + b; }, 0) / totals.length;
+          var r = this.r, H = r.holes, goal = r.passes >= r.need, T = r.start || H[0].target;
+          var totals = H.map(function (h) { return h.total; }), avg = totals.reduce(function (a, b) { return a + b; }, 0) / totals.length;
           return {
-            passBig: String(r.passes), passOf: '/' + H.length, passNote: goal ? 'Goal reached: ' + r.need + ' needed' : 'Goal: ' + r.need + ' at or under the target',
+            passBig: String(r.passes), passOf: '/' + H.length,
             goal: goal, notGoal: !goal,
-            best: ftText(best), avg: ftText(Math.round(avg * 2) / 2),
+            target: T + ' ft', goalText: r.need + ' of ' + (r.planned || H.length), avg: ftText(Math.round(avg * 2) / 2),
+            sumAria: 'Passed ' + r.passes + ' of ' + H.length + '. ' + (goal ? 'Goal reached.' : 'Goal not reached, try again.') + ' Target ' + T + ' feet, goal ' + r.need + ', average ' + ftText(Math.round(avg * 2) / 2) + '.',
             rows: H.map(function (h, i) {
-              return { n: String(i + 1), shot: h.shot + (h.lie ? ' \u00b7 ' + h.lie : ''), sub: 'Target ' + h.target + ' ft', total: ftText(h.total), mark: h.pass ? 'Pass' : 'Over',
-                markStyle: 'height: 26px; padding: 0 10px; border-radius: 999px; font-size: 12px; font-weight: 800; display: flex; align-items: center; background: ' + (h.pass ? '#e3f4e8' : '#fbe7e7') + '; color: ' + (h.pass ? GREEN : RED) };
+              return { n: String(i + 1), shot: h.shot + (h.lie ? ' \u00b7 ' + h.lie : ''), sub: h.target !== T ? 'Target ' + h.target + ' ft' : '', hasSub: h.target !== T, total: ftText(h.total),
+                aria: 'Hole ' + (i + 1) + ', ' + h.shot + (h.lie ? ', ' + h.lie : '') + ', ' + ftText(h.total) + ', ' + (h.pass ? 'passed' : 'over the target'),
+                numStyle: 'width: 30px; height: 30px; flex-shrink: 0; border-radius: 999px; background: ' + (h.pass ? GREEN : RED) + '; color: #ffffff; font-size: 13px; font-weight: 800; display: flex; align-items: center; justify-content: center' };
             }),
             again: function () { S.live.disp = newSession(settings()); }
           };
