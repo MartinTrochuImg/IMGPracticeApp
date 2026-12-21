@@ -101,6 +101,7 @@
     };
   }
   IMG.screen('ShortTestOverview', { template: IMG.tpl.ShortTestOverview, logic: coachLogic('test') });
+  // the coach's up and down course: nothing links here for now, Up & Down goes straight to the randomized setup
   IMG.screen('UpDownCoach', { template: IMG.tpl.UpDownCoach, logic: coachLogic('updown') });
 
   /* ---------- randomized: place today's flags, then set up ---------- */
@@ -232,7 +233,7 @@
     logic: function (DC) {
       return class extends DC {
         constructor(p) { super(p); this.map = sessionMap(this, 436); }
-        mounted(c) { if (!S.live.updown) { IMG.replace('UpDownCoach'); return; } this.map.attach(c); }
+        mounted(c) { if (!S.live.updown) { IMG.replace('UpDownRand'); return; } this.map.attach(c); }
         unmount() { this.map.detach(); }
         renderVals() {
           var self = this, s = S.live.updown;
@@ -246,7 +247,7 @@
           var played = s.holes.filter(function (x) { return x.score != null; }), ups = played.filter(function (x) { return x.score <= 2; }).length, total = played.reduce(function (a, x) { return a + x.score; }, 0);
           return Object.assign(this.map.vals(zone), {
             mapLabel: 'Hole ' + (s.i + 1) + ': ' + h.yds + ' yards from the ' + h.lie.toLowerCase() + ' to flag ' + (h.flag + 1) + ' on ' + zone.name + '. Pinch or use the buttons to zoom.',
-            backHref: s.mode === 'rand' ? 'UpDownRand.dc.html' : 'UpDownCoach.dc.html',
+            backHref: 'UpDownRand.dc.html',
             label: 'Hole ' + (s.i + 1) + ' of ' + n, chipText: 'Par 2', title: h.lie, sub: 'To flag ' + (h.flag + 1) + ' \u00b7 ' + zone.name, yardsBig: h.yds + ' yds', small: 'to the flag',
             segs: s.holes.map(function (q, k) { return { style: 'height: 6px; border-radius: 999px; background: ' + (q.score != null ? '#0072ce' : (k === s.i ? '#002d5b' : '#d5dbe0')) }; }),
             chipsVal: h.chips == null ? '' : String(h.chips), chipsOpts: CHIPS.map(function (o) { return { value: o[0], label: o[1] }; }), setChips: set('chips'), chipsStyle: sel(h.chips),

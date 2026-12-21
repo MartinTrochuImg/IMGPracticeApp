@@ -81,7 +81,7 @@
               status: tests ? tests + (tests === 1 ? ' test' : ' tests') + ' done' : 'New', done: !!tests }
           ];
           return {
-            drills: drills.map(function (d) { return { name: d.name, desc: d.desc, tags: d.tags, href: d.href, icon: ICONS[d.id], status: d.status, statusStyle: status(d.done), aria: d.name + '. ' + d.desc + ' ' + d.tags + '. ' + d.status }; })
+            drills: drills.map(function (d) { return { name: d.name, desc: d.desc, tags: d.tags, href: d.href, icon: ICONS[d.id], status: d.status, statusStyle: status(d.done), aria: d.name }; })
           };
         }
       };
@@ -89,11 +89,20 @@
   });
 
   /* ---------- Short Game Dispersion: the drill page and its settings ---------- */
+  /* "How it works": 5 photos to swipe through */
+  var SLIDES = [
+    { alt: 'Step 1, pick a spot: five balls and a cone on the grass short of the green, flags in the distance.', cap: 'Drop 5 balls off the green and pick one flag. Chip, pitch, bunker, lob or bump & run: your choice.' },
+    { alt: 'Step 2, hit all 5 shots: five balls finished around the flag, numbered 1 to 5.', cap: 'Hit all 5 balls at that flag. Leave each one where it stops.' },
+    { alt: 'Step 3, measure them: a measuring wheel shows ball 1 is 4 feet from the hole.', cap: 'Measure each ball to the hole, in feet or paces, and swipe the number into the app.' },
+    { alt: 'Step 4, add them up: 4 + 2 + 1 + 4 + 5 = 16 feet, under the 25 foot target. A pass.', cap: 'The app adds the 5 up. At or under your target is a pass. Holed one? Take 5 ft off.' },
+    { alt: 'Step 5, move and repeat: five balls and a cone at a new spot, with several flags on the green.', cap: 'Move to a new spot and go again. Play all your holes and reach your goal.' }
+  ].map(function (s, k) { s.src = 'assets/drills/disp-step' + (k + 1) + '.jpg'; return s; });
+
   IMG.screen('DispIntro', {
     template: IMG.tpl.DispIntro,
     logic: function (DC) {
       return class extends DC {
-        constructor(p) { super(p); this.state = { st: settings() }; }
+        constructor(p) { super(p); this.state = { st: settings(), slide: 0 }; }
         mounted(c) { var self = this; this.root = c; syncSoon(this, function () { self.wheels().t.sync(c); self.wheels().h.sync(c); }); }
         unmount() { this.dead = true; }
         set(k, v) {
@@ -101,6 +110,10 @@
           if (k === 'holes') st.need = Math.max(1, Math.min(v, st.need));
           keep(st); this.setState({ st: st });
         }
+        /* the carousel: which photo is showing, and jump to one from its dot */
+        slideBox() { return this.root && this.root.querySelector('[data-slides]'); }
+        slideStep(box) { var one = box.querySelector('[data-slide]'); return one ? one.offsetWidth + 10 : 1; }
+        showSlide(k) { var box = this.slideBox(); if (!box) return; box.scrollTo({ left: k * this.slideStep(box), behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); }
         wheels() {
           var self = this, st = this.state.st;
           return { t: wheel('target', TARGET_VALUES, st.target, 56, 'y', String, function (v) { self.set('target', v); }),
@@ -109,6 +122,14 @@
         renderVals() {
           var self = this, st = this.state.st, live = inProgress(), w = this.wheels();
           return {
+            slides: SLIDES, slideText: (this.state.slide + 1) + ' of ' + SLIDES.length,
+            slideScroll: function (e) {
+              var box = e.currentTarget; if (!box.isConnected) return;
+              var k = box.scrollLeft + box.clientWidth >= box.scrollWidth - 4 ? SLIDES.length - 1 : Math.round(box.scrollLeft / self.slideStep(box));
+              k = Math.max(0, Math.min(SLIDES.length - 1, k)); if (k !== self.state.slide) self.setState({ slide: k });
+            },
+            dots: SLIDES.map(function (s, k) { var on = k === self.state.slide; return { aria: 'Step ' + (k + 1) + ' of ' + SLIDES.length + (on ? ', showing' : ''), go: function () { self.showSlide(k); },
+              style: 'display: block; height: 8px; border-radius: 999px; transition: width 0.2s ease; width: ' + (on ? '20px' : '8px') + '; background: ' + (on ? NAVY : '#cfd8e2') }; }),
             targetText: st.target + ' feet or less',
             unitVal: st.unit, unitOpts: [{ value: 'ft', label: 'Feet \u00b7 tape measure' }, { value: 'pace', label: 'Paces \u00b7 1 pace = 3 ft' }],
             setUnit: function (e) { self.set('unit', e.target.value === 'pace' ? 'pace' : 'ft'); },

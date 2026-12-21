@@ -44,7 +44,8 @@
   /* tap the map to hide or show the panel */
   function toggleSheet(map) { map.setCollapsed(!map.collapsed); }
 
-  /* ---------- the coach's drill: pick one, see every station on the map ---------- */
+  /* ---------- the coach's drill: pick one, see every station on the map.
+     Nothing links here for now: coach drills will live in Putting > Drills. ---------- */
   IMG.screen('LagCoach', {
     template: IMG.tpl.LagCoach,
     logic: function (DC) {
@@ -151,7 +152,7 @@
   });
 
   /* ---------- one putt at a time ---------- */
-  var EMPTY_PUTT = { mapBg: '', mapHtml: '', segs: [], results: [], label: '', chipText: '', title: '', sub: '', ftBig: '', small: '', hasResult: false, noResult: true, nextHref: 'LagCoach.dc.html', backHref: 'LagCoach.dc.html', nextText: '', barTitle: '', barSub: '', barBtn: '' };
+  var EMPTY_PUTT = { mapBg: '', mapHtml: '', segs: [], results: [], label: '', chipText: '', title: '', sub: '', ftBig: '', small: '', hasResult: false, noResult: true, nextHref: 'LagBuild.dc.html', backHref: 'LagBuild.dc.html', nextText: '', barTitle: '', barSub: '', barBtn: '' };
   IMG.screen('LagPutt', {
     template: IMG.tpl.LagPutt,
     logic: function (DC) {
@@ -160,7 +161,7 @@
           super(p); var self = this;
           this.map = IMG.zoomMap(this, { sheetH: 384, maxZ: 0.9, pad: 70, points: function () { return self.pts; }, draw: function (v) { return self.draw(v); }, tap: function (pt, g, map) { toggleSheet(map); } });
         }
-        mounted(c) { if (!S.live.lag) { IMG.replace('LagCoach'); return; } this.map.attach(c); }
+        mounted(c) { if (!S.live.lag) { IMG.replace('LagBuild'); return; } this.map.attach(c); }
         unmount() { this.map.detach(); }
         /* the current hole and ball stand out; the other holes stay on the map, faded, so you can tell where you are */
         draw(v) {
@@ -189,7 +190,7 @@
           var num = (s.i + 1 < 10 ? '0' : '') + (s.i + 1);
           return Object.assign(this.map.vals(zone), {
             mapLabel: 'Putt ' + (s.i + 1) + ': ' + p.ft + ' ft to hole ' + (p.hole + 1) + ' on ' + zone.name + '. Pinch or use the buttons to zoom.',
-            backHref: s.mode === 'own' ? 'LagBuild.dc.html' : 'LagCoach.dc.html',
+            backHref: 'LagBuild.dc.html',
             label: 'Putt ' + num + ' of ' + n, chipText: p.station || 'Auto-generated', segs: segs,
             title: p.station ? p.station : 'To hole ' + (p.hole + 1), sub: zone.name + ' \u00b7 hole ' + (p.hole + 1), ftBig: p.ft + ' ft', small: 'from the hole',
             results: results, hasResult: p.result !== null, noResult: p.result === null,
@@ -202,6 +203,9 @@
       };
     }
   });
+
+  /* ---------- Putting > Drills: coach drills will be listed here. None yet. ---------- */
+  IMG.screen('PuttDrills', { template: IMG.tpl.PuttDrills, logic: function (DC) { return class extends DC { renderVals() { return {}; } }; } });
 
   /* ---------- results ---------- */
   IMG.screen('LagResults', {

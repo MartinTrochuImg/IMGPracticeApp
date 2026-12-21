@@ -9,20 +9,19 @@ class Component extends DCLogic {
   }
   renderVals() {
     const s = this.state;
-    const card = (on) => 'text-align: left; border: 0; border-radius: 28px; padding: 18px; min-height: 140px; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; cursor: pointer; font-family: Archivo, system-ui, sans-serif; box-sizing: border-box; transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease; transform: scale(' + (on ? '1' : '0.985') + '); background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b') + '; box-shadow: ' + (on ? '0 16px 32px rgba(0, 45, 91, 0.28)' : '0 1px 2px rgba(16, 33, 47, 0.06), 0 10px 24px rgba(16, 33, 47, 0.07)');
+    const card = (on) => 'text-align: left; text-decoration: none; border: 0; border-radius: 28px; padding: 18px; min-height: 140px; display: flex; flex-direction: column; justify-content: space-between; align-items: stretch; cursor: pointer; font-family: Archivo, system-ui, sans-serif; box-sizing: border-box; transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease; transform: scale(' + (on ? '1' : '0.985') + '); background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b') + '; box-shadow: ' + (on ? '0 16px 32px rgba(0, 45, 91, 0.28)' : '0 1px 2px rgba(16, 33, 47, 0.06), 0 10px 24px rgba(16, 33, 47, 0.07)');
     const tile = (on) => 'width: 52px; height: 52px; border-radius: 18px; display: flex; align-items: center; justify-content: center; transition: background 0.18s ease; background: ' + (on ? 'rgba(255, 255, 255, 0.14)' : '#e3eefa') + '; color: ' + (on ? '#ffffff' : '#002d5b');
-    const ring = (on) => 'width: 28px; height: 28px; border-radius: 999px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #002d5b; border: 2px solid ' + (on ? '#ffffff' : '#7c8798') + '; background: ' + (on ? '#ffffff' : 'transparent');
+    const ring = (on) => 'width: 28px; height: 28px; border-radius: 999px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #002d5b; background: #e3eefa';
     const chip = (on) => 'height: 30px; padding: 0 12px; border-radius: 999px; display: flex; align-items: center; font-size: 12px; font-weight: 800; white-space: nowrap; background: ' + (on ? 'rgba(255, 255, 255, 0.14)' : '#e3eefa') + '; color: ' + (on ? '#ffffff' : '#004a8f');
-    const check = (on) => 'opacity: ' + (on ? '1' : '0');
-    const q = s.mode === 'quick', p = s.mode === 'proper', l = s.mode === 'lag';
+    const check = () => 'opacity: 1';
+    const q = false, p = false, l = false; // each tile opens its page: none is "selected"
     return {
       isQuick: q, isProper: p, isLag: l,
-      quickCard: card(q), properCard: card(p), lagCard: card(l),
-      quickTile: tile(q), properTile: tile(p), lagTile: tile(l),
-      quickRing: ring(q), properRing: ring(p), lagRing: ring(l),
-      quickChip: chip(q), properChip: chip(p), lagChip: chip(l),
-      quickCheck: check(q), properCheck: check(p), lagCheck: check(l),
-      pickQuick: () => this.setState({ mode: 'quick' }), pickProper: () => this.setState({ mode: 'proper' }), pickLag: () => this.setState({ mode: 'lag' }),
+      quickCard: card(q), properCard: card(p), lagCard: card(l), drillCard: card(false),
+      quickTile: tile(q), properTile: tile(p), lagTile: tile(l), drillTile: tile(false),
+      quickRing: ring(q), properRing: ring(p), lagRing: ring(l), drillRing: ring(false),
+      quickChip: chip(q), properChip: chip(p), lagChip: chip(l), drillChip: chip(false),
+      quickCheck: check(q), properCheck: check(p), lagCheck: check(l), drillCheck: check(false),
       startQuick: () => IMG.putting.begin('quick'), startProper: () => IMG.putting.begin('proper'), startLag: () => { IMG.store.live.lag = null; }
     };
   }
@@ -121,20 +120,19 @@ class Component extends DCLogic {
   }
   renderVals() {
     const s = this.state;
-    const card = (on) => 'text-align: left; border: 0; border-radius: 28px; padding: 16px; min-height: 128px; display: flex; flex-direction: row; align-items: center; gap: 14px; cursor: pointer; font-family: Archivo, system-ui, sans-serif; box-sizing: border-box; transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease; transform: scale(' + (on ? '1' : '0.985') + '); background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b') + '; box-shadow: ' + (on ? '0 16px 32px rgba(0, 45, 91, 0.28)' : '0 1px 2px rgba(16, 33, 47, 0.06), 0 10px 24px rgba(16, 33, 47, 0.07)');
+    const card = (on) => 'text-align: left; text-decoration: none; border: 0; border-radius: 28px; padding: 16px; min-height: 128px; display: flex; flex-direction: row; align-items: center; gap: 14px; cursor: pointer; font-family: Archivo, system-ui, sans-serif; box-sizing: border-box; transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease; transform: scale(' + (on ? '1' : '0.985') + '); background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b') + '; box-shadow: ' + (on ? '0 16px 32px rgba(0, 45, 91, 0.28)' : '0 1px 2px rgba(16, 33, 47, 0.06), 0 10px 24px rgba(16, 33, 47, 0.07)');
     const tile = (on) => 'width: 52px; height: 52px; flex-shrink: 0; border-radius: 18px; display: flex; align-items: center; justify-content: center; transition: background 0.18s ease; background: ' + (on ? 'rgba(255, 255, 255, 0.14)' : '#e3eefa') + '; color: ' + (on ? '#ffffff' : '#002d5b');
-    const ring = (on) => 'width: 28px; height: 28px; flex-shrink: 0; border-radius: 999px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #002d5b; border: 2px solid ' + (on ? '#ffffff' : '#7c8798') + '; background: ' + (on ? '#ffffff' : 'transparent');
+    const ring = (on) => 'width: 28px; height: 28px; flex-shrink: 0; border-radius: 999px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #002d5b; background: #e3eefa';
     const chip = (on) => 'height: 30px; padding: 0 12px; border-radius: 999px; display: flex; align-items: center; font-size: 12px; font-weight: 800; white-space: nowrap; background: ' + (on ? 'rgba(255, 255, 255, 0.14)' : '#e3eefa') + '; color: ' + (on ? '#ffffff' : '#004a8f');
-    const check = (on) => 'opacity: ' + (on ? '1' : '0');
-    const a = s.mode === 'test', b = s.mode === 'rand', c = s.mode === 'ud';
+    const check = () => 'opacity: 1';
+    const a = false, b = false, c = false; // each tile opens its page: none is "selected"
     return {
       isTest: a, isRand: b, isUd: c,
       testCard: card(a), randCard: card(b), udCard: card(c),
       testTile: tile(a), randTile: tile(b), udTile: tile(c),
       testRing: ring(a), randRing: ring(b), udRing: ring(c),
       testChip: chip(a), randChip: chip(b), udChip: chip(c),
-      testCheck: check(a), randCheck: check(b), udCheck: check(c),
-      pickTest: () => this.setState({ mode: 'test' }), pickRand: () => this.setState({ mode: 'rand' }), pickUd: () => this.setState({ mode: 'ud' })
+      testCheck: check(a), randCheck: check(b), udCheck: check(c)
     };
   }
 }
@@ -244,12 +242,12 @@ class Component extends DCLogic {
   }
   renderVals() {
     const s = this.state;
-    const card = (on) => 'text-align: left; border: 0; border-radius: 28px; padding: 16px; min-height: 128px; display: flex; flex-direction: row; align-items: center; gap: 14px; cursor: pointer; font-family: Archivo, system-ui, sans-serif; box-sizing: border-box; transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease; transform: scale(' + (on ? '1' : '0.985') + '); background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b') + '; box-shadow: ' + (on ? '0 16px 32px rgba(0, 45, 91, 0.28)' : '0 1px 2px rgba(16, 33, 47, 0.06), 0 10px 24px rgba(16, 33, 47, 0.07)');
+    const card = (on) => 'text-align: left; text-decoration: none; border: 0; border-radius: 28px; padding: 16px; min-height: 128px; display: flex; flex-direction: row; align-items: center; gap: 14px; cursor: pointer; font-family: Archivo, system-ui, sans-serif; box-sizing: border-box; transition: transform 0.18s ease, box-shadow 0.18s ease, background 0.18s ease; transform: scale(' + (on ? '1' : '0.985') + '); background: ' + (on ? '#002d5b' : '#ffffff') + '; color: ' + (on ? '#ffffff' : '#002d5b') + '; box-shadow: ' + (on ? '0 16px 32px rgba(0, 45, 91, 0.28)' : '0 1px 2px rgba(16, 33, 47, 0.06), 0 10px 24px rgba(16, 33, 47, 0.07)');
     const tile = (on) => 'width: 52px; height: 52px; flex-shrink: 0; border-radius: 18px; display: flex; align-items: center; justify-content: center; transition: background 0.18s ease; background: ' + (on ? 'rgba(255, 255, 255, 0.14)' : '#e3eefa') + '; color: ' + (on ? '#ffffff' : '#002d5b');
-    const ring = (on) => 'width: 28px; height: 28px; flex-shrink: 0; border-radius: 999px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #002d5b; border: 2px solid ' + (on ? '#ffffff' : '#7c8798') + '; background: ' + (on ? '#ffffff' : 'transparent');
+    const ring = (on) => 'width: 28px; height: 28px; flex-shrink: 0; border-radius: 999px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; color: #002d5b; background: #e3eefa';
     const chip = (on) => 'height: 30px; padding: 0 12px; border-radius: 999px; display: flex; align-items: center; font-size: 12px; font-weight: 800; white-space: nowrap; background: ' + (on ? 'rgba(255, 255, 255, 0.14)' : '#e3eefa') + '; color: ' + (on ? '#ffffff' : '#004a8f');
-    const check = (on) => 'opacity: ' + (on ? '1' : '0');
-    const a = s.mode === 'test', b = s.mode === 'rand', c = s.mode === 'ud';
+    const check = () => 'opacity: 1';
+    const a = false, b = false, c = false; // each tile opens its page: none is "selected"
     return {
       mcqBest: IMG.iq.bestText('mcq'), rulesBest: IMG.iq.bestText('rules'), gameChip: IMG.game.chip(),
       mcqCount: IMG.lib.quizQuestions('mcq').length + ' questions', rulesCount: IMG.lib.quizQuestions('rules').length + ' questions',
@@ -259,7 +257,8 @@ class Component extends DCLogic {
       testRing: ring(a), randRing: ring(b), udRing: ring(c),
       testChip: chip(a), randChip: chip(b), udChip: chip(c),
       testCheck: check(a), randCheck: check(b), udCheck: check(c),
-      pickTest: () => this.setState({ mode: 'test' }), pickRand: () => this.setState({ mode: 'rand' }), pickUd: () => this.setState({ mode: 'ud' })
+      // My Caddy: its own page (course-iq-Official/index.html), styled like the app
+      caddyCard: card(false), caddyTile: tile(false), caddyRing: ring(false), caddyChip: chip(false), caddyCheck: check(false)
     };
   }
 }

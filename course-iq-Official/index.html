@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#f3f7fb">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="IMG Practice">
+<meta name="format-detection" content="telephone=no">
+<title>My Caddy</title>
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
+<link rel="icon" href="../assets/icons/icon-192.png">
+<link rel="stylesheet" href="../css/fonts.css">
+<link rel="stylesheet" href="course-iq.css">
+</head>
+<body>
+
+<div id="phone">
+ <header id="top">
+  <div class="toprow">
+   <a id="back" href="../index.html#/GolfIQHub" aria-label="Back to Golf IQ"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></a>
+   <div class="ttl"><div class="kick">Golf IQ</div><h1>My Caddy</h1></div>
+   <div id="view" role="group" aria-label="View"><button data-v="map" aria-pressed="true">Map</button><button data-v="photo" aria-pressed="false">Photo</button></div>
+  </div>
+  <div id="selrow"><div id="holes" role="group" aria-label="Hole"></div><select id="tee" aria-label="Tee"></select></div>
+  <div id="prow" hidden>
+   <label class="chip w" aria-label="Take or choose a photo"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photo<input type="file" id="pfile" accept="image/*" style="position:absolute;width:1px;height:1px;opacity:0"></label>
+   <button class="chip" id="psample">Sample</button>
+   <select id="plink" aria-label="Which hole and tee the photo is from"><option value="">No hole</option></select>
+  </div>
+ </header>
+
+ <main id="stage">
+  <section id="mapcol" aria-label="Hole map">
+   <div id="map"><canvas id="cv" aria-label="Aerial map of the hole with the simulated shots"></canvas></div>
+   <div id="tapmode" class="pillset" role="group" aria-label="Tapping the map sets"><button id="mAim" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><circle cx="12" cy="12" r="7"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>Target</button><button id="mBall" aria-pressed="false"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="6" fill="currentColor"/></svg>Ball</button></div>
+   <div id="zoom"><button class="fab" id="zin" aria-label="Zoom in"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button><button class="fab" id="zout" aria-label="Zoom out"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg></button></div>
+  </section>
+  <section id="photocol" hidden aria-label="Photo from the tee">
+   <div id="pstage"><canvas id="pc" aria-label="Your photo with the shot drawn on it"></canvas>
+    <div id="pempty"><span class="pico"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></span><div class="ptitle">Stand behind your ball<br>and take a photo</div><div class="psub">Or tap Sample to try hole 9.</div></div>
+   </div>
+   <div id="tapmode2" class="pillset"><div id="ptap" role="group" aria-label="Tapping the photo sets"><button data-v="aim" aria-pressed="true">Target</button><button data-v="flag" aria-pressed="false">Flag</button></div></div>
+   <label id="pdistw" style="display:none">Flag <input id="pdist" type="number" inputmode="numeric" min="20" max="650" value="150" aria-label="Distance to the flag in yards"> yds</label>
+   <button id="pclear" style="display:none">Remove flag</button>
+  </section>
+  <div id="windw" role="group" aria-label="Wind">
+   <svg id="dial" viewBox="0 0 120 120" role="slider" aria-label="Wind direction: drag the arrow to where the wind blows" tabindex="0" aria-valuemin="0" aria-valuemax="359"></svg>
+   <div class="wnum"><span id="wv">12</span><small>mph</small></div>
+   <div class="wbtn"><button id="wup" aria-label="More wind">+</button><button id="wdn" aria-label="Less wind">&#8722;</button></div>
+   <input type="range" id="wmph" min="0" max="30" step="1" value="12" hidden aria-hidden="true">
+  </div>
+  <button class="fab" id="gear" aria-label="Settings"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg></button>
+ </main>
+
+ <div class="scrim" id="scrim"></div>
+
+ <section class="sheet" id="setsheet" role="dialog" aria-label="Settings" aria-modal="true">
+  <div class="sh-head"><h2>Settings</h2><button class="done" data-close>Done</button></div>
+  <div class="sh-body">
+   <div class="grp">
+    <label class="it"><span>Player</span><select id="player"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+    <label class="it"><span>Club</span><select id="club"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+    <label class="it"><span>Shot shape</span><select id="shape"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+    <label class="it"><span>Height</span><select id="height"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+    <label class="it"><span>Ground</span><select id="ground"></select><svg class="chev" width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg></label>
+    <div class="it"><span>Shots</span><div class="seg" id="count" role="group" aria-label="Number of shots"></div></div>
+   </div>
+   <label class="toggle"><span><b>Lines</b><small>Fairway, bunkers, trees, water</small></span><input type="checkbox" id="lines" checked role="switch"></label>
+   <button id="again">Hit 10 new shots</button>
+   <div id="palign" hidden>
+    <div class="lbl">Line up the hole with your photo</div>
+    <div class="grp">
+     <label class="it rng"><span>Turn</span><input id="pyaw" type="range" min="-30" max="30" step="0.5" value="0"></label>
+     <label class="it rng"><span>Tilt</span><input id="phz" type="range" min="-20" max="20" step="0.5" value="0"></label>
+     <label class="it rng"><span>Size</span><input id="ph" type="range" min="2" max="14" step="0.1" value="4.9"></label>
+    </div>
+   </div>
+   <div hidden><select id="plens"><option value="1">1×</option><option value="0.5">0.5×</option><option value="2">2×</option><option value="3">3×</option></select>
+    <input type="checkbox" id="shapes" checked><input type="checkbox" id="pout" checked><div id="pnote"></div><div id="wtext"></div><div id="legend"></div><div id="pstep"></div></div>
+  </div>
+ </section>
+
+ <section id="detsheet" hidden aria-hidden="true"><small id="fcgo"></small><p id="head"></p>
+  <div class="sh-head"><h2 id="rh">Result · 10 shots</h2><button class="done" data-close>Done</button></div>
+  <div class="sh-body">
+   <div id="sub" class="note" style="font-size:14px"></div>
+   <div class="bars" id="bars"></div>
+   <div class="stats"><div><span>To target</span><b id="sAim">–</b></div><div><span>Avg carry</span><b id="sCarry">–</b></div><div><span>Avg total</span><b id="sTotal">–</b></div></div>
+   <div id="fcard"><div class="hd">Shot forecast</div><div id="fcrows" style="display:flex;flex-direction:column;gap:8px"></div><div class="hd">Wind push by height</div><div id="fch"></div></div>
+   <div id="topwrap" hidden><div class="hd">Top view</div><svg id="topv" style="width:100%;height:230px;display:block" role="img" aria-label="Top view of the shots"></svg></div>
+   <div class="hd">Side view</div>
+   <svg id="side" role="img" aria-label="Side view of the typical shot"></svg>
+  </div>
+ </section>
+</div>
+
+
+<script src="holes.js"></script>
+<script src="physics.js"></script>
+<script src="course-iq.js"></script>
+</body>
+</html>

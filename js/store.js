@@ -2,7 +2,13 @@
 (function (g) {
   'use strict';
   var KEY = 'imgpractice.v1';
-  var blank = function () { return { v: 1, name: '', mode: 'player', zonePutt: 6, zoneChip: 8, putting: [], lag: [], short: [], updown: [], iq: [], game: [], gameRounds: [], dispersion: [], drills: [], courses: [], questions: [], todayHoles: {} }; };
+  var blank = function () { return { v: 1, name: '', mode: 'player', zonePutt: 6, zoneChip: 8, putting: [], lag: [], short: [], updown: [], iq: [], game: [], gameRounds: [], dispersion: [], drills: [], courses: [], questions: [], todayHoles: {},
+    // coach's assignment on Home: up to 3 drills. Examples until the coach can send them.
+    assignments: [
+      { id: 'a1', name: 'Short Game Dispersion', detail: '9 holes \u00b7 target 25 ft', href: 'DispIntro.dc.html', done: false },
+      { id: 'a2', name: 'Lag putting', detail: '9 putts on today\u2019s holes', href: 'LagBuild.dc.html', done: false },
+      { id: 'a3', name: 'Up & Down', detail: '6 holes \u00b7 any lies', href: 'UpDownRand.dc.html', done: false }
+    ] }; };
   var data = blank();
   try { var raw = g.localStorage && g.localStorage.getItem(KEY); if (raw) { var p = JSON.parse(raw); if (p && p.v === 1) data = Object.assign(blank(), p); } } catch (e) {}
   var live = {}; // the session in progress (not saved until it ends)
