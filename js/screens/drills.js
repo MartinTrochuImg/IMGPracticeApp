@@ -61,10 +61,12 @@
     };
   }
   function syncSoon(self, fn) { setTimeout(function () { if (!self.dead) fn(); }, 0); }
+  IMG.wheel = wheel; IMG.syncSoon = syncSoon; // the Benchmark drill uses them too (benchmark.js)
 
   /* ---------- the library ---------- */
   var ICONS = {
     test: '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l5 14H7z"/><path d="M4 21h16"/></svg>',
+    bench: '<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
     disp: '<svg aria-hidden="true" width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 13V3l6 2.5-6 2.5"/><circle cx="12" cy="13" r="1.2" fill="currentColor"/><circle cx="5" cy="10" r="1.6"/><circle cx="19" cy="12" r="1.6"/><circle cx="7" cy="18" r="1.6"/><circle cx="16" cy="19" r="1.6"/><circle cx="12" cy="21" r="1.4"/></svg>'
   };
   IMG.screen('ShortDrills', {
@@ -77,6 +79,7 @@
           var drills = [
             { id: 'disp', name: 'Short Game Dispersion', desc: 'Five balls, one flag. Keep the total under your target.', tags: '5 balls \u00b7 10\u201320 min', href: 'DispIntro.dc.html',
               status: lastD ? 'Target ' + st.target + ' ft' : 'New', done: !!lastD },
+            { id: 'bench', name: 'Short Game Benchmark', href: 'BenchIntro.dc.html' },
             { id: 'test', name: 'Short game testing', desc: 'Shots from your coach\u2019s course on the zone map, scored by where they finish.', tags: 'Coach course \u00b7 About 10 min', href: 'ShortTestOverview.dc.html',
               status: tests ? tests + (tests === 1 ? ' test' : ' tests') + ' done' : 'New', done: !!tests }
           ];

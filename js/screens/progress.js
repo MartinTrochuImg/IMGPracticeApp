@@ -73,7 +73,8 @@
     // where the ball finished: the shot test, and every ball of the dispersion drill (paces are 3 ft)
     S.data.short.forEach(function (r) { r.shots.forEach(function (x) { fin.push({ lie: x.lie, ft: x.finish === 'holed' ? 0 : x.feet }); }); });
     (S.data.dispersion || []).forEach(function (r) { r.holes.forEach(function (h) { (h.balls || []).forEach(function (b) { if (b) fin.push({ lie: h.lie, ft: b.holed ? 0 : b.v * (r.unit === 'pace' ? 3 : 1) }); }); }); });
-    if (!U.length && !fin.length) return out;
+    var BM = S.data.benchmark || [];
+    if (!U.length && !fin.length && !BM.length) return out;
 
     out.push(sec('Up and down by lie', { bars: SG_LIES.map(function (lie) {
       var hs = U.filter(function (h) { return h.lie === lie; }), up = hs.filter(function (h) { return h.score <= 2; }).length, p = pct(up, hs.length);
@@ -84,10 +85,12 @@
       return blueBar(lie, fs.length > 0, avg.toFixed(1) + ' ft', avg / 20 * 100);
     }) }));
 
+    var bmLast = BM[BM.length - 1], bmPrev = BM[BM.length - 2];
     var ups = U.filter(function (h) { return h.score <= 2; }).length;
     var sg = rounds.length ? U.reduce(function (a, h) { return a + sgExpected(h.lie, h.yds) - h.score; }, 0) / rounds.length : null;
     out.push(sec('Key numbers', { grid: 'display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px', tiles: [
       tile('Up and down', U.length ? pct(ups, U.length) + '%' : '\u2013', U.length ? ups + ' of ' + U.length + ' holes' : 'no holes yet'),
+      tile('Benchmark', bmLast ? bmLast.total + ' ft' : '\u2013', bmLast ? (bmPrev ? 'last time ' + bmPrev.total + ' ft' : 'total distance \u00b7 lower is better') : 'not played yet', bmLast && bmPrev ? (bmLast.total <= bmPrev.total ? G.SG_GOOD : '#c83a3a') : '#002d5b'),
       tile('Rounds', String(rounds.length), U.length + (U.length === 1 ? ' hole recorded' : ' holes recorded')),
       tile('Gained per round', sg === null ? '\u2013' : G.fmt(sg), 'vs Bucket', sg === null ? '#002d5b' : sg >= 0 ? G.SG_GOOD : '#c83a3a')
     ] }));

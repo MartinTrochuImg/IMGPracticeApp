@@ -24,7 +24,7 @@
   function rec(list, item, daysAgo) { item.id = 'demo' + (seq++); item.ts = now - daysAgo * DAY; S.data[list].push(item); }
   function pick(a, i) { return a[i % a.length]; }
   /* start from nothing (in memory only): sample data fills it in, Empty shows what a new player sees */
-  ['putting', 'lag', 'short', 'updown', 'iq', 'game', 'drills', 'courses', 'questions'].forEach(function (k) { S.data[k] = []; });
+  ['putting', 'lag', 'short', 'updown', 'iq', 'game', 'benchmark', 'drills', 'courses', 'questions'].forEach(function (k) { S.data[k] = []; });
   S.data.todayHoles = {};
 
   if (demo) {
@@ -80,6 +80,11 @@
     quiz('mcq', MQ, MQ.length, 3, 4); quiz('mcq', MQ, MQ.length, 4, 0);
     quiz('rules', RQ, RQ.length, 5, 1);
 
+    /* two Short Game Benchmarks: 27 shots each (loop 1 holes 1-9, then loops 2 and 3), best 2 of 3 per hole */
+    function bench(shots, daysAgo) { var t = 0; for (var h = 0; h < 9; h++) { var s = [shots[h], shots[9 + h], shots[18 + h]].sort(function (a, b) { return a - b; }); t += s[0] + s[1]; } rec('benchmark', { shots: shots, total: t }, daysAgo); }
+    bench([4, 9, 7, 8, 14, 9, 5, 7, 3, 6, 11, 5, 12, 10, 7, 3, 9, 4, 3, 8, 6, 6, 16, 8, 4, 6, 2], 6);
+    bench([3, 9, 7, 6, 14, 8, 4, 6, 2, 5, 6, 4, 11, 9, 5, 0, 8, 3, 2, 12, 5, 4, 10, 7, 3, 5, 4], 1);
+
     rec('game', { hole: 10, strokes: 5 }, 2); rec('game', { hole: 10, strokes: 4 }, 0);
 
     /* today's holes for lag putting (same day format as js/screens/lag.js) */
@@ -94,6 +99,7 @@
   S.live.putt = { kind: 'proper', i: 2, pending: 'shortR', putts: G.randomSet(9).map(function (p, i) { var done = i < 2; return Object.assign(p, { putts: done ? (i ? 2 : 1) : null, first: done ? (i ? 'short' : 'made') : null, leave: null, speedOk: true, lineOk: true }); }) };
   if (route === 'QuickCard') S.live.putt = null;
   S.live.lag = { mode: 'coach', zone: 6, drill: L6.name, i: 1, holes: L.clone(L6.holes), putts: L.drillPutts(L6).map(function (p, i) { if (i < 1) p.result = 1; return p; }) };
+  S.live.bench = { i: 11, savedId: null, shots: [4, 9, 7, 8, 14, 9, 5, 7, 3, 6, 11].concat(new Array(16).fill(null)) };
   S.live.short = { mode: 'test', zone: 8, course: test8.name, i: 1, flags: L.clone(test8.flags), shots: L.courseShots(test8).map(function (x, i) { return Object.assign({ finish: i < 1 ? 'short' : null, feet: 6 }, x); }) };
   S.live.updown = { mode: 'coach', zone: 8, course: ud8.name, i: 1, flags: L.clone(ud8.flags), holes: L.courseShots(ud8).map(function (h, i) { return Object.assign({}, h, { score: i < 1 ? 2 : null, chips: i < 1 ? 1 : null, putts: i < 1 ? 1 : null }); }) };
   if (route === 'DrillEditor') { var d = L.clone(L6); d.id = 'previewdrill'; delete d.builtin; d.name = 'Ladder and lag'; S.live.edit = { kind: 'drill', item: d, isNew: false }; }

@@ -265,6 +265,35 @@
     }
   });
 
+  /* ---------- shot testing or randomized shots: a quick look at the session just played ---------- */
+  var FINISH = {}; CELLS.forEach(function (c) { FINISH[c[0]] = c[1]; });
+  IMG.screen('ShortSummary', {
+    template: IMG.tpl.ShortSummary,
+    logic: function (DC) {
+      return class extends DC {
+        renderVals() {
+          var r = S.last('short'), test = !r || r.mode !== 'rand';
+          var base = { kicker: test ? 'Short game testing' : 'Randomized shots', closeHref: test ? 'ShortDrills.dc.html' : 'ShortSetup.dc.html', againHref: test ? 'ShortTestOverview.dc.html' : 'ShortRandSetup.dc.html' };
+          if (!r || !r.shots.length) return Object.assign(base, { hasData: false, noData: true, rows: [] });
+          var X = r.shots, ft = function (x) { return x.finish === 'holed' ? 0 : x.feet; };
+          var avg = X.reduce(function (a, x) { return a + ft(x); }, 0) / X.length, holed = X.filter(function (x) { return x.finish === 'holed'; }).length;
+          var best = Math.min.apply(null, X.map(ft)), avgText = avg.toFixed(1).replace(/\.0$/, '');
+          return Object.assign(base, {
+            hasData: true, noData: false,
+            avgBig: avgText, shots: String(X.length), holed: String(holed), best: best === 0 ? 'In' : best + ' ft',
+            sumAria: 'Average finish ' + avgText + ' feet from the hole. ' + X.length + ' shots, ' + holed + ' holed, best ' + (best === 0 ? 'holed' : best + ' feet') + '.',
+            rows: X.map(function (x, i) {
+              var h = x.finish === 'holed';
+              return { n: String(i + 1), shot: x.lie + ' \u00b7 ' + x.yds + ' yds', finish: FINISH[x.finish] || '', ft: h ? 'In' : x.feet + ' ft',
+                ftStyle: 'font-family: \'Barlow Condensed\', \'Arial Narrow\', sans-serif; font-weight: 800; font-size: 24px; font-variant-numeric: tabular-nums; color: ' + (h ? G.SG_GOOD : '#002d5b'),
+                aria: 'Shot ' + (i + 1) + ', ' + x.lie + ', ' + x.yds + ' yards: ' + (h ? 'holed' : (FINISH[x.finish] || '').toLowerCase() + ', ' + x.feet + ' feet') };
+            })
+          });
+        }
+      };
+    }
+  });
+
   /* ---------- up and down: results ---------- */
   IMG.screen('UpDownCard', {
     template: IMG.tpl.UpDownCard,

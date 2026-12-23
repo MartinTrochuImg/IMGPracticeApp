@@ -2,7 +2,7 @@
 (function (g) {
   'use strict';
   var KEY = 'imgpractice.v1';
-  var blank = function () { return { v: 1, name: '', mode: 'player', zonePutt: 6, zoneChip: 8, putting: [], lag: [], short: [], updown: [], iq: [], game: [], gameRounds: [], dispersion: [], drills: [], courses: [], questions: [], todayHoles: {},
+  var blank = function () { return { v: 1, name: '', mode: 'player', zonePutt: 6, zoneChip: 8, putting: [], lag: [], short: [], updown: [], iq: [], game: [], gameRounds: [], dispersion: [], benchmark: [], mapRot: {}, drills: [], courses: [], questions: [], todayHoles: {},
     // coach's assignment on Home: up to 3 drills. Examples until the coach can send them.
     assignments: [
       { id: 'a1', name: 'Short Game Dispersion', detail: '9 holes \u00b7 target 25 ft', href: 'DispIntro.dc.html', done: false },

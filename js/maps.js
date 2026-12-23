@@ -19,14 +19,22 @@
     var vcy = cy - shift / z;
     return { zoom: z, x0: cx - W / z / 2, y0: vcy - H / z / 2, W: W, H: H };
   }
-  function css(v, x, y) { return { x: (x - v.x0) * v.zoom, y: (y - v.y0) * v.zoom }; }
-
+  /* a map can be turned (v.rot, degrees, clockwise) about the middle of its box: points turn with it,
+     labels are placed at the turned spot but stay level */
+  function rotPt(p, deg) { var a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a); return { x: p.x * c - p.y * s, y: p.x * s + p.y * c }; }
+  function css(v, x, y) {
+    var p = { x: (x - v.x0) * v.zoom, y: (y - v.y0) * v.zoom };
+    if (!v.rot) return p;
+    var q = rotPt({ x: p.x - v.W / 2, y: p.y - v.H / 2 }, v.rot); return { x: v.W / 2 + q.x, y: v.H / 2 + q.y };
+  }
+  /* svg pieces that should stay standing when the map turns (flags, cones) are turned back about their foot */
+  function upright(v, x, y, inner) { return v.rot ? '<g transform="rotate(' + n1(-v.rot) + ' ' + n1(x) + ' ' + n1(y) + ')">' + inner + '</g>' : inner; }
   /* ---- svg pieces (image px) ---- */
   function flag(v, x, y, op) {
     var s = 1 / v.zoom, h = 26 * s;
-    return '<g opacity="' + (op == null ? 1 : op) + '"><path d="M' + n1(x) + ' ' + n1(y) + 'v' + n1(-h) + '" stroke="#10212f" stroke-width="' + n1(2 * s) + '"/>' +
+    return upright(v, x, y, '<g opacity="' + (op == null ? 1 : op) + '"><path d="M' + n1(x) + ' ' + n1(y) + 'v' + n1(-h) + '" stroke="#10212f" stroke-width="' + n1(2 * s) + '"/>' +
       '<path d="M' + n1(x) + ' ' + n1(y - h) + 'l' + n1(13 * s) + ' ' + n1(4.5 * s) + '-' + n1(13 * s) + ' ' + n1(4.5 * s) + 'z" fill="' + RED + '"/>' +
-      '<circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + n1(3.5 * s) + '" fill="#10212f"/></g>';
+      '<circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + n1(3.5 * s) + '" fill="#10212f"/></g>');
   }
   function ring(v, x, y, strong) {
     var s = 1 / v.zoom;
@@ -35,7 +43,8 @@
   }
   function ball(v, x, y, r) { var s = 1 / v.zoom; return '<circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + n1((r || 7) * s) + '" fill="#ffffff" stroke="' + NAVY + '" stroke-width="' + n1(3 * s) + '"/>'; }
   function dot(v, x, y, hollow) { var s = 1 / v.zoom; return '<circle cx="' + n1(x) + '" cy="' + n1(y) + '" r="' + n1(5 * s) + '" fill="' + (hollow ? 'rgba(255,255,255,0.35)' : '#ffffff') + '" stroke="' + NAVY + '" stroke-width="' + n1(2 * s) + '"/>'; }
-  function cone(v, x, y) { var s = 1 / v.zoom; return '<path d="M' + n1(x) + ' ' + n1(y - 20 * s) + 'l' + n1(9 * s) + ' ' + n1(17 * s) + 'h' + n1(-18 * s) + 'z" fill="#f08a24" stroke="#7a3d0a" stroke-width="' + n1(s) + '"/>'; }
+  // the cone sits just above a ball (callers pass y 9 px above it): it stays standing, turned about the ball
+  function cone(v, x, y) { var s = 1 / v.zoom; return upright(v, x, y + 9 * s, '<path d="M' + n1(x) + ' ' + n1(y - 20 * s) + 'l' + n1(9 * s) + ' ' + n1(17 * s) + 'h' + n1(-18 * s) + 'z" fill="#f08a24" stroke="#7a3d0a" stroke-width="' + n1(s) + '"/>'); }
   function line(v, a, b, o) { var s = 1 / v.zoom; o = o || {}; return '<path d="M' + n1(a.x) + ' ' + n1(a.y) + 'L' + n1(b.x) + ' ' + n1(b.y) + '" stroke="' + (o.color || '#ffffff') + '" stroke-width="' + n1((o.w || 2.5) * s) + '" stroke-dasharray="' + n1(6 * s) + ' ' + n1(5 * s) + '" fill="none" stroke-linecap="round"' + (o.op ? ' opacity="' + o.op + '"' : '') + '/>'; }
 
   /* ---- html overlays (css px) ---- */
@@ -67,16 +76,34 @@
   function bgStyle(zone, v) {
     return 'background-color:#6c8f5b;background-image:url(' + zone.img + ');background-repeat:no-repeat;background-size:' + n1(zone.w * v.zoom) + 'px ' + n1(zone.h * v.zoom) + 'px;background-position:' + n1(-v.x0 * v.zoom) + 'px ' + n1(-v.y0 * v.zoom) + 'px';
   }
+  /* a zoom map's photo in its own box, turned about the middle of the screen, and under it a blurred, larger
+     copy of the same photo: when the map is turned or zoomed out, the corners past the photo blend in.
+     They are styles for two plain boxes, so the photo is never re-created while dragging. */
+  function layers(zone, v) {
+    var L = -v.x0 * v.zoom, T = -v.y0 * v.zoom, w = zone.w * v.zoom, h = zone.h * v.zoom, r = n1(v.rot || 0);
+    var box = 'position:absolute;left:' + n1(L) + 'px;top:' + n1(T) + 'px;width:' + n1(w) + 'px;height:' + n1(h) + 'px;pointer-events:none;background:url(' + zone.img + ') center / 100% 100% no-repeat;transform-origin:' + n1(v.W / 2 - L) + 'px ' + n1(v.H / 2 - T) + 'px;';
+    var dx = n1(L + w / 2 - v.W / 2), dy = n1(T + h / 2 - v.H / 2);
+    // turned, the photo's edges fade into the blurred copy instead of stopping on a hard line
+    var fe = Math.round(Math.min(40, 30 * v.zoom)) + 'px', fade = 'linear-gradient(to right,transparent,#000 ' + fe + ',#000 calc(100% - ' + fe + '),transparent),linear-gradient(to bottom,transparent,#000 ' + fe + ',#000 calc(100% - ' + fe + '),transparent)';
+    var mask = Math.abs(v.rot || 0) > 0.5 ? ';-webkit-mask-image:' + fade + ';-webkit-mask-composite:source-in;mask-image:' + fade + ';mask-composite:intersect' : '';
+    return { photo: box + 'transform:rotate(' + r + 'deg)' + mask,
+      blur: box + 'filter:blur(24px);transform:rotate(' + r + 'deg) translate(' + dx + 'px,' + dy + 'px) scale(1.7) translate(' + (-dx) + 'px,' + (-dy) + 'px)' };
+  }
+  /* the svg turns its content about the middle of the view, so the box itself always fills the screen */
+  function turnG(v) { return v.rot ? '<g transform="rotate(' + n1(v.rot) + ' ' + n1(v.x0 + v.W / v.zoom / 2) + ' ' + n1(v.y0 + v.H / v.zoom / 2) + ')">' : '<g>'; }
   function overlay(zone, v, svgInner, htmlInner) {
     var rw = v.W / v.zoom, rh = v.H / v.zoom;
-    return '<svg width="' + v.W + '" height="' + v.H + '" viewBox="' + n1(v.x0) + ' ' + n1(v.y0) + ' ' + n1(rw) + ' ' + n1(rh) + '" style="position:absolute;left:0;top:0;display:block" aria-hidden="true">' + (svgInner || '') + '</svg>' + (htmlInner || '');
+    return '<svg width="' + v.W + '" height="' + v.H + '" viewBox="' + n1(v.x0) + ' ' + n1(v.y0) + ' ' + n1(rw) + ' ' + n1(rh) + '" style="position:absolute;left:0;top:0;display:block" aria-hidden="true">' + turnG(v) + (svgInner || '') + '</g></svg>' + (htmlInner || '');
   }
+  /* a still map (no zoom): the photo is inside the svg, with a soft larger copy under it for the corners */
   function render(zone, v, svgInner, htmlInner) {
-    var rw = v.W / v.zoom, rh = v.H / v.zoom;
+    var rw = v.W / v.zoom, rh = v.H / v.zoom, big = rw + rh;
     return '<svg width="' + v.W + '" height="' + v.H + '" viewBox="' + n1(v.x0) + ' ' + n1(v.y0) + ' ' + n1(rw) + ' ' + n1(rh) + '" style="position:absolute;left:0;top:0;display:block" aria-hidden="true">' +
-      '<rect x="' + n1(v.x0 - 20) + '" y="' + n1(v.y0 - 20) + '" width="' + n1(rw + 40) + '" height="' + n1(rh + 40) + '" fill="#6c8f5b"/>' +
-      '<image href="' + zone.img + '" x="0" y="0" width="' + zone.w + '" height="' + zone.h + '"/>' + (svgInner || '') + '</svg>' + (htmlInner || '');
+      '<defs><filter id="mapSoft" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="' + n1(16 / v.zoom) + '"/></filter></defs>' + turnG(v) +
+      '<rect x="' + n1(v.x0 - big) + '" y="' + n1(v.y0 - big) + '" width="' + n1(rw + 2 * big) + '" height="' + n1(rh + 2 * big) + '" fill="#6c8f5b"/>' +
+      '<image href="' + zone.img + '" x="' + n1(-zone.w * 0.35) + '" y="' + n1(-zone.h * 0.35) + '" width="' + n1(zone.w * 1.7) + '" height="' + n1(zone.h * 1.7) + '" preserveAspectRatio="none" filter="url(#mapSoft)"/>' +
+      '<image href="' + zone.img + '" x="0" y="0" width="' + zone.w + '" height="' + zone.h + '"/>' + (svgInner || '') + '</g></svg>' + (htmlInner || '');
   }
   g.IMG = g.IMG || {};
-  g.IMG.maps = { fit: fit, css: css, flag: flag, ring: ring, ball: ball, dot: dot, cone: cone, line: line, pill: pill, badge: badge, tag: tag, disc: disc, hit: hit, mark: mark, bgStyle: bgStyle, overlay: overlay, render: render };
+  g.IMG.maps = { fit: fit, css: css, flag: flag, ring: ring, ball: ball, dot: dot, cone: cone, line: line, pill: pill, badge: badge, tag: tag, disc: disc, hit: hit, mark: mark, bgStyle: bgStyle, overlay: overlay, render: render, layers: layers, rotPt: rotPt, turnG: turnG };
 })(window);
